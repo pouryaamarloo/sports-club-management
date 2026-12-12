@@ -1,0 +1,91 @@
+"""Admin hall management: add, edit, activate/deactivate and list halls."""
+from __future__ import annotations
+
+from app import validators
+from app.decorators import log_action
+from app.exceptions import DuplicateError, NotFoundError, ValidationError
+from app.models import TITLE_PATTERN, Hall
+from app.storage import Database
+
+
+class HallService:
+    def __init__(self, db: Database) -> None:
+        self.db = db
+
+    def list_halls(self) -> list[Hall]:
+        return sorted(self.db.halls, key=lambda hall: hall.id)
+
+    def get_hall(self, hall_id: int) -> Hall:
+        hall = self.db.find_hall(int(hall_id))
+        if hall is None:
+            raise NotFoundError(f"سالنی با شناسه {hall_id} یافت نشد.")
+        return hall
+
+    def _ensure_unique_name(self, name: str, ignore_id: int | None = None) -> None:
+        for hall in self.db.halls:
+            if hall.name == name and hall.id != ignore_id:
+                raise DuplicateError(f"سالنی با نام «{name}» قبلاً ثبت شده است.")
+
+    @staticmethod
+    def _validate_equipment(equipment: list[str] | str) -> list[str]:
+        if isinstance(equipment, str):
+            return validators.validate_equipment(equipment)
+        items = [str(item).strip() for item in equipment if str(item).strip()]
+        if not items:
+            raise ValidationError("حداقل یک تجهیز برای سالن وارد کنید.")
+        for item in items:
+            if not TITLE_PATTERN.fullmatch(item):
+                raise ValidationError(f"نام تجهیز «{item}» معتبر نیست.")
+        return items
+
+    @log_action("افزودن سالن")
+    def add_hall(
+        self,
+        name: str,
+        capacity: str | int,
+        equipment: list[str] | str,
+        active: bool = True,
+    ) -> Hall:
+        name = validators.validate_title(name, "نام سالن")
+        capacity_int = validators.validate_positive_int(capacity, "ظرفیت سالن")
+        equipment_list = self._validate_equipment(equipment)
+        self._ensure_unique_name(name)
+
+        hall = Hall(
+            id=self.db.next_id(self.db.halls),
+            name=name,
+            capacity=capacity_int,
+            equipment=equipment_list,
+            active=bool(active),
+        )
+        self.db.halls.append(hall)
+        self.db.save_halls()
+        return hall
+
+    @log_action("ویرایش سالن")
+    def edit_hall(
+        self,
+        hall_id: int,
+        *,
+        name: str | None = None,
+        capacity: str | int | None = None,
+        equipment: list[str] | str | None = None,
+    ) -> Hall:
+        hall = self.get_hall(hall_id)
+        if name is not None:
+            name = validators.validate_title(name, "نام سالن")
+            self._ensure_unique_name(name, ignore_id=hall.id)
+            hall.name = name
+        if capacity is not None:
+            hall.capacity = validators.validate_positive_int(capacity, "ظرفیت سالن")
+        if equipment is not None:
+            hall.equipment = self._validate_equipment(equipment)
+        self.db.save_halls()
+        return hall
+
+    @log_action("تغییر وضعیت سالن")
+    def set_active(self, hall_id: int, active: bool) -> Hall:
+        hall = self.get_hall(hall_id)
+        hall.active = bool(active)
+        self.db.save_halls()
+        return hall
