@@ -4,7 +4,7 @@ from __future__ import annotations
 from app import validators
 from app.decorators import log_action
 from app.exceptions import DuplicateError, NotFoundError, ValidationError
-from app.models import TITLE_PATTERN, Hall
+from app.models import Hall
 from app.storage import Database
 
 
@@ -34,7 +34,7 @@ class HallService:
         if not items:
             raise ValidationError("حداقل یک تجهیز برای سالن وارد کنید.")
         for item in items:
-            if not TITLE_PATTERN.fullmatch(item):
+            if not validators.TITLE_PATTERN.fullmatch(item):
                 raise ValidationError(f"نام تجهیز «{item}» معتبر نیست.")
         return items
 
