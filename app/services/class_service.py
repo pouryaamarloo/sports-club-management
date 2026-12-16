@@ -114,26 +114,42 @@ class ClassService:
     ) -> GroupClass:
         group_class = self.get_class(class_id)
 
-        if title is not None:
-            group_class.title = validators.validate_title(title, "عنوان کلاس")
-        if sport is not None:
-            group_class.sport = validators.validate_title(sport, "نوع ورزش")
-        if coach_username is not None:
-            group_class.coach_username = self._validate_coach(coach_username)
-        if hall_id is not None:
-            group_class.hall_id = self._validate_hall(hall_id)
-        if day is not None:
-            group_class.day = validators.validate_day(day)
-        if time is not None:
-            group_class.time = validators.validate_time(time)
+        # Validate all new values first; apply only if every one is valid.
+        new_title = (
+            validators.validate_title(title, "عنوان کلاس") if title is not None else None
+        )
+        new_sport = (
+            validators.validate_title(sport, "نوع ورزش") if sport is not None else None
+        )
+        new_coach = (
+            self._validate_coach(coach_username) if coach_username is not None else None
+        )
+        new_hall = self._validate_hall(hall_id) if hall_id is not None else None
+        new_day = validators.validate_day(day) if day is not None else None
+        new_time = validators.validate_time(time) if time is not None else None
+        new_capacity: int | None = None
         if capacity is not None:
-            capacity_int = validators.validate_positive_int(capacity, "ظرفیت کلاس")
+            new_capacity = validators.validate_positive_int(capacity, "ظرفیت کلاس")
             active_count = self.active_registrations_count(group_class.id)
-            if capacity_int < active_count:
+            if new_capacity < active_count:
                 raise ValidationError(
-                    f"ظرفیت جدید ({capacity_int}) کمتر از تعداد ثبت‌نام‌های فعال ({active_count}) است."
+                    f"ظرفیت جدید ({new_capacity}) کمتر از تعداد ثبت‌نام‌های فعال ({active_count}) است."
                 )
-            group_class.capacity = capacity_int
+
+        if new_title is not None:
+            group_class.title = new_title
+        if new_sport is not None:
+            group_class.sport = new_sport
+        if new_coach is not None:
+            group_class.coach_username = new_coach
+        if new_hall is not None:
+            group_class.hall_id = new_hall
+        if new_day is not None:
+            group_class.day = new_day
+        if new_time is not None:
+            group_class.time = new_time
+        if new_capacity is not None:
+            group_class.capacity = new_capacity
 
         self.db.save_classes()
         return group_class
