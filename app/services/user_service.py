@@ -109,12 +109,22 @@ class UserService:
         user = self.get_user(username)
         self._ensure_manageable(user)
 
-        if name is not None:
-            user.name = validators.validate_name(name)
-        if password is not None:
-            user.password_hash = hash_password(validators.validate_password(password))
-        if email is not None:
-            user.email = validators.validate_email(email)
+        # Validate every field before changing the in-memory object so that a
+        # failed edit can never leave a half-updated user behind.
+        new_name = validators.validate_name(name) if name is not None else None
+        new_hash = (
+            hash_password(validators.validate_password(password))
+            if password is not None
+            else None
+        )
+        new_email = validators.validate_email(email) if email is not None else None
+
+        if new_name is not None:
+            user.name = new_name
+        if new_hash is not None:
+            user.password_hash = new_hash
+        if new_email is not None:
+            user.email = new_email
         if active is not None:
             user.active = bool(active)
 
@@ -134,9 +144,14 @@ class UserService:
     # ------------------------------------------------------------------
 
     def export_members_report(self) -> tuple[Path, str]:
-        """Write ``data/members_report.txt`` with all coaches and members."""
+        """Write ``data/members_report.txt`` with every user of the club.
+
+        The file is the bonus "members filter": all members and coaches
+        (plus the admin account) with their role, contact info, status and
+        wallet balance.
+        """
         lines: list[str] = [
-            "گزارش فهرست اعضای باشگاه (اعضا و مربیان)",
+            "گزارش فهرست کاربران باشگاه (اعضا، مربیان و مدیر)",
             f"تاریخ تولید: {date.today().isoformat()}",
             "",
             "نقش | نام | نام کاربری | ایمیل | وضعیت حساب | موجودی کیف پول",
@@ -152,6 +167,12 @@ class UserService:
                 f"{member.role_label} | {member.name} | {member.username} | "
                 f"{member.email} | {member.status_label} | {member.wallet_balance:,} تومان"
             )
+        for user in self.db.users:
+            if user.role == ROLE_ADMIN:
+                lines.append(
+                    f"{user.role_label} | {user.name} | {user.username} | "
+                    f"{user.email} | {user.status_label} | -"
+                )
         content = "\n".join(lines) + "\n"
         path = self.db.path(MEMBERS_REPORT_FILE)
         try:
