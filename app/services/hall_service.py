@@ -72,14 +72,28 @@ class HallService:
         equipment: list[str] | str | None = None,
     ) -> Hall:
         hall = self.get_hall(hall_id)
-        if name is not None:
-            name = validators.validate_title(name, "نام سالن")
-            self._ensure_unique_name(name, ignore_id=hall.id)
-            hall.name = name
-        if capacity is not None:
-            hall.capacity = validators.validate_positive_int(capacity, "ظرفیت سالن")
-        if equipment is not None:
-            hall.equipment = self._validate_equipment(equipment)
+
+        # Validate all new values first; apply only if every one is valid.
+        new_name = (
+            validators.validate_title(name, "نام سالن") if name is not None else None
+        )
+        if new_name is not None:
+            self._ensure_unique_name(new_name, ignore_id=hall.id)
+        new_capacity = (
+            validators.validate_positive_int(capacity, "ظرفیت سالن")
+            if capacity is not None
+            else None
+        )
+        new_equipment = (
+            self._validate_equipment(equipment) if equipment is not None else None
+        )
+
+        if new_name is not None:
+            hall.name = new_name
+        if new_capacity is not None:
+            hall.capacity = new_capacity
+        if new_equipment is not None:
+            hall.equipment = new_equipment
         self.db.save_halls()
         return hall
 
