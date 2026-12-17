@@ -77,7 +77,7 @@ def manage_users_menu(services: Services) -> None:
         print("  2) ویرایش کاربر")
         print("  3) فعال/غیرفعال کردن حساب کاربر")
         print("  4) مشاهده کاربران")
-        print("  5) خروجی فایل فهرست اعضا و مربیان (امتیازی)")
+        print("  5) مشاهده و ذخیره فایل فهرست کاربران باشگاه (امتیازی)")
         print("  0) بازگشت")
         choice = read_menu_choice()
         if choice == "1":
@@ -181,7 +181,7 @@ def _toggle_user_flow(services: Services) -> None:
 
 
 def _export_members_flow(services: Services) -> None:
-    show_header("خروجی فایل فهرست اعضا و مربیان (امتیازی)")
+    show_header("خروجی فایل فهرست کاربران باشگاه: اعضا، مربیان و مدیر (امتیازی)")
     path, content = services.users.export_members_report()
     show_success(f"فایل گزارش ذخیره شد: {path}")
     print()
