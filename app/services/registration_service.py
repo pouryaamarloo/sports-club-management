@@ -72,13 +72,13 @@ class RegistrationService:
             for registration in self.db.registrations
             if registration.class_id == group_class.id and registration.active
         ]
-        if len(active_registrations) >= group_class.capacity:
-            raise ValidationError("ظرفیت این کلاس تکمیل شده است.")
         if any(
             registration.member_username == member_username
             for registration in active_registrations
         ):
             raise DuplicateError("شما قبلاً در این کلاس ثبت‌نام کرده‌اید.")
+        if len(active_registrations) >= group_class.capacity:
+            raise ValidationError("ظرفیت این کلاس تکمیل شده است.")
 
         today = today or date.today()
         registration = Registration(
