@@ -100,8 +100,8 @@ class WalletService:
 
         if not (card.isdigit() and len(card) == 16):
             raise ValidationError("شماره کارت باید ۱۶ رقم باشد.")
-        if not (cvv2.isdigit() and len(cvv2) in (3, 4)):
-            raise ValidationError("CVV2 باید ۳ یا ۴ رقم باشد.")
+        if not (cvv2.isdigit() and len(cvv2) == 3):
+            raise ValidationError("CVV2 باید ۳ رقم باشد.")
         if not (password.isdigit() and len(password) == 6):
             raise ValidationError("رمز دوم (رمز پویا) باید ۶ رقم باشد.")
 
