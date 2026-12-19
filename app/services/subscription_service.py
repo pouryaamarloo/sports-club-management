@@ -22,9 +22,9 @@ STATUS_EXPIRED = "expired"
 STATUS_NONE = "none"
 
 STATUS_LABELS: dict[str, str] = {
-    STATUS_ACTIVE: "فعال",
-    STATUS_EXPIRED: "منقضی‌شده",
-    STATUS_NONE: "بدون اشتراک",
+    STATUS_ACTIVE: "Active",
+    STATUS_EXPIRED: "Expired",
+    STATUS_NONE: "No Subscription",
 }
 
 
@@ -42,7 +42,7 @@ class SubscriptionService:
     def get_member(self, member_username: str) -> Member:
         member = self.db.find_member(member_username.strip())
         if member is None:
-            raise NotFoundError(f"عضوی با نام کاربری «{member_username}» یافت نشد.")
+            raise NotFoundError(f"Member with username '{member_username}' not found.")
         return member
 
     @staticmethod
@@ -50,7 +50,7 @@ class SubscriptionService:
         plan = SUBSCRIPTION_PLANS.get(str(plan_key).strip())
         if plan is None:
             raise ValidationError(
-                "نوع اشتراک معتبر نیست. گزینه‌های مجاز: یک‌ماهه، سه‌ماهه یا شش‌ماهه."
+                "Invalid subscription type. Valid options: 1-Month, 3-Month, or 6-Month."
             )
         return plan
 
@@ -139,7 +139,7 @@ class SubscriptionService:
         self.db.save_payments()
         return payment
 
-    @log_action("پرداخت اشتراک از کیف پول")
+    @log_action("Pay Subscription from Wallet")
     def pay_from_wallet(
         self, member_username: str, plan_key: str, today: date | None = None
     ) -> Payment:
@@ -148,8 +148,8 @@ class SubscriptionService:
         price = int(plan["price"])
         if member.wallet_balance < price:
             raise InsufficientBalanceError(
-                f"موجودی کیف پول کافی نیست. مبلغ اشتراک {plan['title']}: "
-                f"{price:,} تومان، موجودی فعلی شما: {member.wallet_balance:,} تومان."
+                f"Insufficient wallet balance. {plan['title']} subscription price: "
+                f"{price:,} Toman, your current balance: {member.wallet_balance:,} Toman."
             )
         self.wallet.deduct(member.username, price)
         payment = self._create_payment(
@@ -159,13 +159,13 @@ class SubscriptionService:
             member_username=member.username,
             kind=TX_PAYMENT,
             amount=price,
-            description=f"پرداخت اشتراک {plan['title']}",
+            description=f"Subscription payment: {plan['title']}",
             tracking_code=payment.tracking_code,
             tx_date=payment.payment_date,
         )
         return payment
 
-    @log_action("ثبت اشتراک توسط مدیر")
+    @log_action("Register Subscription by Admin")
     def register_by_admin(
         self,
         member_username: str,
@@ -175,7 +175,7 @@ class SubscriptionService:
     ) -> Payment:
         member = self.get_member(member_username)
         plan = self.get_plan(plan_key)
-        amount_int = validators.validate_positive_int(amount, "مبلغ اشتراک")
+        amount_int = validators.validate_positive_int(amount, "Subscription amount")
         return self._create_payment(
             member.username, plan, amount_int, SUB_PAYMENT_ADMIN, today=today
         )

@@ -24,7 +24,7 @@ class WalletService:
     def get_member(self, username: str) -> Member:
         member = self.db.find_member(username.strip())
         if member is None:
-            raise NotFoundError(f"عضوی با نام کاربری «{username}» یافت نشد.")
+            raise NotFoundError(f"Member with username '{username}' not found.")
         return member
 
     def get_balance(self, username: str) -> int:
@@ -64,7 +64,7 @@ class WalletService:
         amount = int(amount)
         if member.wallet_balance < amount:
             raise InsufficientBalanceError(
-                f"موجودی کیف پول کافی نیست (موجودی: {member.wallet_balance:,} تومان)."
+                f"Insufficient wallet balance (balance: {member.wallet_balance:,} Toman)."
             )
         member.wallet_balance -= amount
         self.db.save_users()
@@ -74,7 +74,7 @@ class WalletService:
     # Charge wallet (validated by Bank.py)
     # ------------------------------------------------------------------
 
-    @log_action("شارژ کیف پول")
+    @log_action("Charge Wallet")
     def charge(
         self,
         member_username: str,
@@ -86,24 +86,24 @@ class WalletService:
         cvv2: str,
     ) -> Transaction:
         member = self.get_member(member_username)
-        amount_int = validators.validate_positive_int(amount, "مبلغ شارژ")
+        amount_int = validators.validate_positive_int(amount, "Charge amount")
 
         try:
             exp_month_int = int(str(exp_month).strip())
             exp_year_int = int(str(exp_year).strip())
         except ValueError as exc:
-            raise ValidationError("ماه و سال انقضای کارت باید عدد باشند.") from exc
+            raise ValidationError("Card expiration month and year must be numbers.") from exc
 
         card = str(card).strip()
         cvv2 = str(cvv2).strip()
         password = str(password).strip()
 
         if not (card.isdigit() and len(card) == 16):
-            raise ValidationError("شماره کارت باید ۱۶ رقم باشد.")
+            raise ValidationError("Card number must be 16 digits.")
         if not (cvv2.isdigit() and len(cvv2) == 3):
-            raise ValidationError("CVV2 باید ۳ رقم باشد.")
+            raise ValidationError("CVV2 must be 3 digits.")
         if not (password.isdigit() and len(password) == 6):
-            raise ValidationError("رمز دوم (رمز پویا) باید ۶ رقم باشد.")
+            raise ValidationError("Second password (dynamic password) must be 6 digits.")
 
         # The official Bank.py attachment performs the final card validation.
         try:
@@ -112,7 +112,7 @@ class WalletService:
             )
         except ValueError as exc:
             raise ValidationError(
-                "اطلاعات کارت بانکی نامعتبر است؛ شارژ کیف پول انجام نشد."
+                "Invalid bank card details; wallet charge was not completed."
             ) from exc
 
         member.wallet_balance += amount_int
@@ -121,5 +121,5 @@ class WalletService:
             member_username=member.username,
             kind=TX_CHARGE,
             amount=amount_int,
-            description=f"شارژ کیف پول - شناسه پرداخت بانک: {bank_payment_id}",
+            description=f"Wallet charge - bank payment ID: {bank_payment_id}",
         )

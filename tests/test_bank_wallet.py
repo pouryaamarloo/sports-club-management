@@ -82,7 +82,7 @@ class WalletServiceTests(ServiceTestCase):
         self.assertEqual(transaction.amount, 600_000)
         self.assertEqual(len(transaction.tracking_code), 12)
         self.assertTrue(transaction.tracking_code.isdigit())
-        self.assertIn("شناسه پرداخت بانک", transaction.description)
+        self.assertIn("bank payment ID", transaction.description)
         self.assertIn(f"{VALID_CARD}600000", transaction.description)
         self.assertEqual(self.services.wallet.get_balance("member1"), 600_000)
 
@@ -97,7 +97,7 @@ class WalletServiceTests(ServiceTestCase):
         self.assertEqual(fields[1], "member1")
         self.assertEqual(fields[2], "charge")
         self.assertEqual(fields[3], "600000")
-        self.assertIn("شناسه پرداخت بانک", fields[5])
+        self.assertIn("bank payment ID", fields[5])
 
     def test_charge_persists_after_reload(self) -> None:
         self.charge_wallet("member2", 250_000)

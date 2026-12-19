@@ -101,7 +101,7 @@ def show_message(text: str) -> None:
 
 def pause() -> None:
     try:
-        input("\nبرای ادامه Enter بزنید...")
+        input("\nPress Enter to continue...")
     except EOFError:
         pass
 
@@ -109,7 +109,7 @@ def pause() -> None:
 def print_table(headers: Sequence[str], rows: Sequence[Sequence[object]]) -> None:
     """Print a simple aligned pipe-separated table."""
     if not rows:
-        print("  (موردی برای نمایش وجود ندارد)")
+        print("  (No items to display)")
         return
     str_rows = [[str(cell) for cell in row] for row in rows]
     widths = [len(str(header)) for header in headers]
@@ -142,7 +142,7 @@ def read_line(
     """Read a trimmed line; raise BackSignal when the user enters 0."""
     hint = ""
     if allow_back and show_back_hint:
-        hint = " " + dim_text("(0 = بازگشت)")
+        hint = " " + dim_text("(0 = Back)")
     raw = input(f"{label}{hint}: ")
     value = raw.strip()
     if allow_back and value == BACK_VALUE:
@@ -150,7 +150,7 @@ def read_line(
     return value
 
 
-def read_menu_choice(prompt: str = "انتخاب شما") -> str:
+def read_menu_choice(prompt: str = "Your choice") -> str:
     """Read a menu selection (EOFError propagates to the main loop)."""
     return input(f"{prompt}: ").strip()
 
@@ -170,7 +170,7 @@ def ask_text(
         if value == "":
             if allow_empty:
                 return ""
-            show_error(empty_message or "این مقدار نمی‌تواند خالی باشد.")
+            show_error(empty_message or "This value cannot be empty.")
             continue
         if validator is None:
             return value
@@ -189,9 +189,9 @@ def ask_optional_text(
 ) -> str | None:
     """Ask for a value where an empty input keeps the current one (returns None)."""
     if current:
-        prompt_text = f"{label} (فعلی: {current}؛ Enter = بدون تغییر)"
+        prompt_text = f"{label} (current: {current}; Enter = keep unchanged)"
     else:
-        prompt_text = f"{label} (Enter = بدون تغییر)"
+        prompt_text = f"{label} (Enter = keep unchanged)"
     while True:
         value = read_line(prompt_text)
         if value == "":
@@ -215,7 +215,7 @@ def ask_optional_int(
     """Ask for a new integer; empty input returns None (keep current)."""
     while True:
         value = read_line(
-            f"{label} (فعلی: {current}؛ Enter = بدون تغییر)", allow_back=allow_back
+            f"{label} (current: {current}; Enter = keep unchanged)", allow_back=allow_back
         )
         if value == "":
             return None
@@ -223,7 +223,7 @@ def ask_optional_int(
             number = int(value)
             if number >= minimum:
                 return number
-        show_error(f"لطفاً یک عدد صحیح بزرگ‌تر یا مساوی {minimum} وارد کنید.")
+        show_error(f"Please enter an integer greater than or equal to {minimum}.")
 
 
 def ask_int(
@@ -237,23 +237,23 @@ def ask_int(
     allow_back: bool = True,
 ) -> int:
     """Ask for an integer with optional range checks."""
-    hint = " (خالی = 0)" if default_zero else ""
+    hint = " (empty = 0)" if default_zero else ""
     while True:
         value = read_line(label + hint, allow_back=allow_back)
         if value == "" and default_zero:
             return 0
         if not re.fullmatch(r"\d+", value):
-            show_error("لطفاً یک عدد صحیح نامنفی وارد کنید.")
+            show_error("Please enter a non-negative integer.")
             continue
         number = int(value)
         if positive and not allow_zero and number == 0:
-            show_error("عدد باید بزرگ‌تر از صفر باشد.")
+            show_error("The number must be greater than zero.")
             continue
         if min_value is not None and number < min_value:
-            show_error(f"عدد باید حداقل {min_value} باشد.")
+            show_error(f"The number must be at least {min_value}.")
             continue
         if max_value is not None and number > max_value:
-            show_error(f"عدد باید حداکثر {max_value} باشد.")
+            show_error(f"The number must be at most {max_value}.")
             continue
         return number
 
@@ -266,20 +266,20 @@ def ask_amount(label: str, default: int | None = None) -> int:
         if value == "" and default is not None:
             return default
         if not re.fullmatch(r"\d+", value):
-            show_error("مبلغ باید یک عدد صحیح مثبت باشد.")
+            show_error("Amount must be a positive integer.")
             continue
         number = int(value)
         if number <= 0:
-            show_error("مبلغ باید بزرگ‌تر از صفر باشد.")
+            show_error("Amount must be greater than zero.")
             continue
         return number
 
 
 def _parse_yes_no(value: str) -> bool | None:
     lowered = value.strip().lower()
-    if lowered in ("y", "yes", "ب", "بله", "true"):
+    if lowered in ("y", "yes", "true"):
         return True
-    if lowered in ("n", "no", "خ", "خیر", "false"):
+    if lowered in ("n", "no", "false"):
         return False
     return None
 
@@ -292,31 +292,31 @@ def ask_yes_no(
 ) -> bool:
     default_hint = ""
     if default is not None:
-        default_hint = "، Enter = " + ("بله" if default else "خیر")
+        default_hint = ", Enter = " + ("Yes" if default else "No")
     while True:
         value = read_line(
-            f"{label} (y/n یا بله/خیر{default_hint})", allow_back=allow_back
+            f"{label} (y/n{default_hint})", allow_back=allow_back
         )
         if value == "" and default is not None:
             return default
         parsed = _parse_yes_no(value)
         if parsed is not None:
             return parsed
-        show_error("لطفاً y یا n (بله یا خیر) وارد کنید.")
+        show_error("Please enter y or n (yes or no).")
 
 
 def ask_optional_bool(label: str, current: bool) -> bool | None:
-    current_label = "فعال" if current else "غیرفعال"
+    current_label = "Active" if current else "Inactive"
     while True:
         value = read_line(
-            f"{label} (فعلی: {current_label}؛ y/n یا Enter = بدون تغییر)"
+            f"{label} (current: {current_label}; y/n or Enter = keep unchanged)"
         )
         if value == "":
             return None
         parsed = _parse_yes_no(value)
         if parsed is not None:
             return parsed
-        show_error("لطفاً y یا n وارد کنید (یا Enter برای بدون تغییر).")
+        show_error("Please enter y or n (or Enter to keep unchanged).")
 
 
 def ask_choice(
@@ -329,13 +329,13 @@ def ask_choice(
     for key, label in options:
         print(f"  {key}) {label}")
     if allow_back:
-        print(f"  {BACK_VALUE}) بازگشت")
+        print(f"  {BACK_VALUE}) Back")
     keys = {key for key, _ in options}
     while True:
         value = read_line(prompt_text, allow_back=allow_back, show_back_hint=False)
         if value in keys:
             return value
-        show_error("گزینهٔ نامعتبر است؛ لطفاً یکی از گزینه‌های نمایش‌داده‌شده را وارد کنید.")
+        show_error("Invalid option; please choose one of the displayed options.")
 
 
 # ---------------------------------------------------------------------------
@@ -348,6 +348,6 @@ def run_flow(flow: Callable[..., None], *args: object) -> None:
     try:
         flow(*args)
     except BackSignal:
-        show_warning("عملیات لغو شد.")
+        show_warning("Operation cancelled.")
     except ClubError as exc:
         show_error(str(exc))

@@ -54,10 +54,10 @@ class AuthServiceTests(ServiceTestCase):
 class UserServiceTests(ServiceTestCase):
     def test_add_coach_and_member(self) -> None:
         coach = self.services.users.add_user(
-            ROLE_COACH, "محمد نوری", "coach3", "Coach@789", "mohammad@club.ir"
+            ROLE_COACH, "Mohammad Nouri", "coach3", "Coach@789", "mohammad@club.ir"
         )
         member = self.services.users.add_user(
-            ROLE_MEMBER, "نگار احمدی", "member3", "Member@789", "negar@club.ir"
+            ROLE_MEMBER, "Negar Ahmadi", "member3", "Member@789", "negar@club.ir"
         )
         self.assertEqual(coach.role, ROLE_COACH)
         self.assertEqual(member.role, ROLE_MEMBER)
@@ -70,10 +70,10 @@ class UserServiceTests(ServiceTestCase):
 
     def test_add_user_validates_fields(self) -> None:
         bad_payloads = [
-            ("محمد", "bad username", "Test@123", "m@club.ir"),
-            ("محمد", "user1", "weakpass", "m@club.ir"),
-            ("محمد", "user1", "Test@123", "m@club"),
-            ("م", "user1", "Test@123", "m@club.ir"),
+            ("Mohammad", "bad username", "Test@123", "m@club.ir"),
+            ("Mohammad", "user1", "weakpass", "m@club.ir"),
+            ("Mohammad", "user1", "Test@123", "m@club"),
+            ("M", "user1", "Test@123", "m@club.ir"),
         ]
         for name, username, password, email in bad_payloads:
             with self.subTest(username=username):
@@ -86,28 +86,28 @@ class UserServiceTests(ServiceTestCase):
     def test_username_must_be_unique(self) -> None:
         with self.assertRaises(DuplicateError):
             self.services.users.add_user(
-                ROLE_MEMBER, "رضا دیگر", "member1", "Test@123", "r2@club.ir"
+                ROLE_MEMBER, "Reza Other", "member1", "Test@123", "r2@club.ir"
             )
         with self.assertRaises(DuplicateError):
             self.services.users.add_user(
-                ROLE_COACH, "مربی دیگر", "coach1", "Test@123", "c2@club.ir"
+                ROLE_COACH, "Other Coach", "coach1", "Test@123", "c2@club.ir"
             )
 
     def test_admin_role_cannot_be_created(self) -> None:
         with self.assertRaises(ValidationError):
             self.services.users.add_user(
-                ROLE_ADMIN, "مدیر دوم", "admin2", "Test@123", "a2@club.ir"
+                ROLE_ADMIN, "Second Admin", "admin2", "Test@123", "a2@club.ir"
             )
 
     def test_edit_user_updates_fields(self) -> None:
         updated = self.services.users.edit_user(
             "member1",
-            name="رضا جدید",
+            name="New Reza",
             password="NewPass&1",
             email="new@club.ir",
             active=False,
         )
-        self.assertEqual(updated.name, "رضا جدید")
+        self.assertEqual(updated.name, "New Reza")
         self.assertEqual(updated.email, "new@club.ir")
         self.assertFalse(updated.active)
         self.assertTrue(updated.verify_password("NewPass&1"))
@@ -116,7 +116,7 @@ class UserServiceTests(ServiceTestCase):
         reloaded = Database(self.data_dir).find_member("member1")
         self.assertIsNotNone(reloaded)
         assert reloaded is not None
-        self.assertEqual(reloaded.name, "رضا جدید")
+        self.assertEqual(reloaded.name, "New Reza")
         self.assertTrue(reloaded.verify_password("NewPass&1"))
 
     def test_edit_user_rejects_invalid_data_and_unknown_user(self) -> None:
@@ -127,7 +127,7 @@ class UserServiceTests(ServiceTestCase):
         with self.assertRaises(ValidationError):
             self.services.users.edit_user("member1", name="123")
         with self.assertRaises(NotFoundError):
-            self.services.users.edit_user("ghost", name="نام درست")
+            self.services.users.edit_user("ghost", name="Valid Name")
         # Failed edits must not change stored data.
         member = self.db.find_member("member1")
         assert member is not None
@@ -136,17 +136,17 @@ class UserServiceTests(ServiceTestCase):
     def test_failed_edit_does_not_partially_change_user(self) -> None:
         with self.assertRaises(ValidationError):
             self.services.users.edit_user(
-                "member1", name="نام معتبر", password="weak", email="ok@club.ir"
+                "member1", name="Valid Name", password="weak", email="ok@club.ir"
             )
         member = self.db.find_member("member1")
         assert member is not None
-        self.assertEqual(member.name, "رضا کریمی")
+        self.assertEqual(member.name, "Reza Karimi")
         self.assertEqual(member.email, "reza@club.ir")
         self.assertTrue(member.verify_password("Member@123"))
 
     def test_admin_account_is_protected(self) -> None:
         with self.assertRaises(ValidationError):
-            self.services.users.edit_user("admin", name="دیگر")
+            self.services.users.edit_user("admin", name="Other")
         with self.assertRaises(ValidationError):
             self.services.users.set_active("admin", False)
 
@@ -162,69 +162,69 @@ class UserServiceTests(ServiceTestCase):
         self.assertEqual(file_content, content)
         for username in ("admin", "coach1", "coach2", "member1", "member2"):
             self.assertIn(username, file_content)
-        self.assertIn("رضا کریمی", file_content)
-        self.assertIn("تومان", file_content)
+        self.assertIn("Reza Karimi", file_content)
+        self.assertIn("Toman", file_content)
 
 
 class HallAndClassServiceTests(ServiceTestCase):
     def test_add_edit_and_toggle_hall(self) -> None:
         hall = self.services.halls.add_hall(
-            "سالن ایروبیک", 15, "استپ، توپ، آینه", True
+            "Aerobics Hall", 15, "Step, Ball, Mirror", True
         )
         self.assertEqual(hall.id, 3)
-        self.assertEqual(hall.equipment, ["استپ", "توپ", "آینه"])
+        self.assertEqual(hall.equipment, ["Step", "Ball", "Mirror"])
         hall = self.services.halls.edit_hall(
-            hall.id, name="سالن ایروبیک شرق", capacity=18, equipment=["استپ", "طناب"]
+            hall.id, name="East Aerobics Hall", capacity=18, equipment=["Step", "Rope"]
         )
-        self.assertEqual(hall.name, "سالن ایروبیک شرق")
+        self.assertEqual(hall.name, "East Aerobics Hall")
         self.assertEqual(hall.capacity, 18)
-        self.assertEqual(hall.equipment, ["استپ", "طناب"])
+        self.assertEqual(hall.equipment, ["Step", "Rope"])
         hall = self.services.halls.set_active(hall.id, False)
         self.assertFalse(hall.active)
         # Duplicate name is rejected.
         with self.assertRaises(DuplicateError):
-            self.services.halls.add_hall("سالن بدنسازی", 10, "دمبل")
+            self.services.halls.add_hall("Gym Hall", 10, "Dumbbell")
         with self.assertRaises(ValidationError):
-            self.services.halls.add_hall("سالن تست", 0, "دمبل")
+            self.services.halls.add_hall("Test Hall", 0, "Dumbbell")
         with self.assertRaises(ValidationError):
-            self.services.halls.add_hall("سالن تست", 5, "")
+            self.services.halls.add_hall("Test Hall", 5, "")
         with self.assertRaises(NotFoundError):
-            self.services.halls.edit_hall(999, name="سالن ناموجود")
+            self.services.halls.edit_hall(999, name="Missing Hall")
 
     def test_failed_hall_edit_does_not_partially_change_hall(self) -> None:
         with self.assertRaises(ValidationError):
-            self.services.halls.edit_hall(1, name="نام جدید سالن", capacity=0)
+            self.services.halls.edit_hall(1, name="New Hall Name", capacity=0)
         hall = self.db.find_hall(1)
         assert hall is not None
-        self.assertEqual(hall.name, "سالن بدنسازی")
+        self.assertEqual(hall.name, "Gym Hall")
         self.assertEqual(hall.capacity, 20)
 
     def test_failed_class_edit_does_not_partially_change_class(self) -> None:
         with self.assertRaises(ValidationError):
-            self.services.classes.edit_class(1, title="عنوان جدید", day="Saturday")
+            self.services.classes.edit_class(1, title="New Title", day="Funday")
         group_class = self.db.find_class(1)
         assert group_class is not None
-        self.assertEqual(group_class.title, "بدنسازی صبحگاهی")
-        self.assertEqual(group_class.day, "شنبه")
+        self.assertEqual(group_class.title, "Morning Bodybuilding")
+        self.assertEqual(group_class.day, "Saturday")
 
     def test_create_class_requires_active_coach_and_hall(self) -> None:
         self.services.halls.set_active(2, False)
         with self.assertRaises(ValidationError):
             self.services.classes.create_class(
-                "کلاس تست", "یوگا", "coach2", 2, "شنبه", "10:00", 5
+                "Test Class", "Yoga", "coach2", 2, "Saturday", "10:00", 5
             )
         self.services.users.set_active("coach1", False)
         with self.assertRaises(ValidationError):
             self.services.classes.create_class(
-                "کلاس تست", "بدنسازی", "coach1", 1, "شنبه", "10:00", 5
+                "Test Class", "Bodybuilding", "coach1", 1, "Saturday", "10:00", 5
             )
         with self.assertRaises(NotFoundError):
             self.services.classes.create_class(
-                "کلاس تست", "بدنسازی", "nobody", 1, "شنبه", "10:00", 5
+                "Test Class", "Bodybuilding", "nobody", 1, "Saturday", "10:00", 5
             )
         with self.assertRaises(NotFoundError):
             self.services.classes.create_class(
-                "کلاس تست", "بدنسازی", "coach2", 999, "شنبه", "10:00", 5
+                "Test Class", "Bodybuilding", "coach2", 999, "Saturday", "10:00", 5
             )
         self.assertEqual(len(self.db.classes), 2)
 
@@ -232,18 +232,18 @@ class HallAndClassServiceTests(ServiceTestCase):
         invalid_fields = [
             {"title": "x"},
             {"sport": "x"},
-            {"day": "Saturday"},
+            {"day": "Funday"},
             {"time": "25:00"},
             {"capacity": 0},
             {"capacity": "abc"},
         ]
         for overrides in invalid_fields:
             payload = {
-                "title": "کلاس تست",
-                "sport": "بدنسازی",
+                "title": "Test Class",
+                "sport": "Bodybuilding",
                 "coach_username": "coach1",
                 "hall_id": 1,
-                "day": "شنبه",
+                "day": "Saturday",
                 "time": "10:00",
                 "capacity": 5,
             }
@@ -254,7 +254,7 @@ class HallAndClassServiceTests(ServiceTestCase):
 
     def test_create_and_edit_class(self) -> None:
         group_class = self.services.classes.create_class(
-            "فیتنس بانوان", "فیتنس", "coach2", 2, "سه‌شنبه", "9:30", 6
+            "Womens Fitness", "Fitness", "coach2", 2, "Tuesday", "9:30", 6
         )
         self.assertEqual(group_class.id, 3)
         self.assertEqual(group_class.time, "09:30")
@@ -262,19 +262,19 @@ class HallAndClassServiceTests(ServiceTestCase):
 
         updated = self.services.classes.edit_class(
             group_class.id,
-            title="فیتنس پیشرفته",
-            sport="کراس‌فیت",
+            title="Advanced Fitness",
+            sport="CrossFit",
             coach_username="coach1",
             hall_id=1,
-            day="چهارشنبه",
+            day="Wednesday",
             time="17:45",
             capacity=12,
         )
-        self.assertEqual(updated.title, "فیتنس پیشرفته")
-        self.assertEqual(updated.sport, "کراس‌فیت")
+        self.assertEqual(updated.title, "Advanced Fitness")
+        self.assertEqual(updated.sport, "CrossFit")
         self.assertEqual(updated.coach_username, "coach1")
         self.assertEqual(updated.hall_id, 1)
-        self.assertEqual(updated.day, "چهارشنبه")
+        self.assertEqual(updated.day, "Wednesday")
         self.assertEqual(updated.time, "17:45")
         self.assertEqual(updated.capacity, 12)
 
@@ -318,7 +318,7 @@ class SubscriptionAndRegistrationTests(ServiceTestCase):
         payment = self.services.subscriptions.pay_from_wallet(
             "member1", "3", today=date(2026, 1, 1)
         )
-        self.assertEqual(payment.plan_title, "سه‌ماهه")
+        self.assertEqual(payment.plan_title, "3-Month")
         self.assertEqual(payment.amount, 1_350_000)
         self.assertEqual(payment.start_date, "2026-01-01")
         self.assertEqual(payment.end_date, "2026-04-01")  # 90 days later
@@ -330,13 +330,13 @@ class SubscriptionAndRegistrationTests(ServiceTestCase):
         self.assertEqual(tx.kind, "payment")
         self.assertEqual(tx.amount, 1_350_000)
         self.assertEqual(tx.tracking_code, payment.tracking_code)
-        self.assertIn("سه‌ماهه", tx.description)
+        self.assertIn("3-Month", tx.description)
 
         status_key, status_label, latest = self.services.subscriptions.get_status(
             "member1", today=date(2026, 2, 1)
         )
         self.assertEqual(status_key, "active")
-        self.assertEqual(status_label, "فعال")
+        self.assertEqual(status_label, "Active")
         self.assertEqual(latest.tracking_code, payment.tracking_code)  # type: ignore[union-attr]
 
         # The TXT file contains both the charge and the payment lines.
@@ -346,7 +346,7 @@ class SubscriptionAndRegistrationTests(ServiceTestCase):
 
     def test_subscription_status_none_expired_active(self) -> None:
         key, label, latest = self.services.subscriptions.get_status("member1")
-        self.assertEqual((key, label, latest), ("none", "بدون اشتراک", None))
+        self.assertEqual((key, label, latest), ("none", "No Subscription", None))
         self.activate_subscription("member1", "1")
         self.assertEqual(self.services.subscriptions.get_status("member1")[0], "active")
         # Simulate the subscription being expired in the future.
@@ -355,7 +355,7 @@ class SubscriptionAndRegistrationTests(ServiceTestCase):
             "member1", today=future
         )
         self.assertEqual(key, "expired")
-        self.assertEqual(label, "منقضی‌شده")
+        self.assertEqual(label, "Expired")
         self.assertIsNotNone(latest)
 
     def test_renewal_starts_after_current_period(self) -> None:
@@ -387,7 +387,7 @@ class SubscriptionAndRegistrationTests(ServiceTestCase):
         )
         self.assertEqual(payment.source, "admin")
         self.assertEqual(payment.amount, 2_300_000)
-        self.assertEqual(payment.plan_title, "شش‌ماهه")
+        self.assertEqual(payment.plan_title, "6-Month")
         self.assertEqual(payment.start_date, "2026-02-01")
         self.assertEqual(payment.end_date, "2026-07-31")
         # Admin registration does not touch the wallet.
@@ -407,8 +407,8 @@ class SubscriptionAndRegistrationTests(ServiceTestCase):
             member.username: (key, label)
             for member, key, label, _latest in self.services.subscriptions.member_statuses()
         }
-        self.assertEqual(statuses["member1"], ("active", "فعال"))
-        self.assertEqual(statuses["member2"], ("none", "بدون اشتراک"))
+        self.assertEqual(statuses["member1"], ("active", "Active"))
+        self.assertEqual(statuses["member2"], ("none", "No Subscription"))
 
     def test_registration_requires_active_subscription(self) -> None:
         with self.assertRaises(ValidationError):
@@ -450,7 +450,7 @@ class SubscriptionAndRegistrationTests(ServiceTestCase):
         self.activate_subscription("member1")
         self.activate_subscription("member2")
         small_class = self.services.classes.create_class(
-            "کلاس ظرفیت یک", "یوگا", "coach2", 2, "یک‌شنبه", "10:00", 1
+            "Single Capacity Class", "Yoga", "coach2", 2, "Sunday", "10:00", 1
         )
         self.services.registrations.register("member1", small_class.id)
         with self.assertRaises(ValidationError):

@@ -16,10 +16,10 @@ class AuthService:
         username = username.strip()
         user = self.db.find_user(username)
         if user is None or user.role != role or not user.verify_password(password):
-            raise AuthenticationError("نام کاربری یا رمز عبور نادرست است.")
+            raise AuthenticationError("Invalid username or password.")
         if not user.active:
             raise AuthenticationError(
-                "حساب شما غیرفعال است. لطفاً با مدیر باشگاه تماس بگیرید."
+                "Your account is inactive. Please contact the club administrator."
             )
         audit.set_actor(user.username)
         return user

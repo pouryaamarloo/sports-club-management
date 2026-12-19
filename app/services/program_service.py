@@ -57,12 +57,12 @@ class ProgramService:
     ) -> tuple[GroupClass, Member]:
         group_class = self.db.find_class(int(class_id))
         if group_class is None:
-            raise NotFoundError(f"کلاسی با شناسه {class_id} یافت نشد.")
+            raise NotFoundError(f"Class with ID {class_id} not found.")
         if group_class.coach_username != coach_username:
-            raise PermissionDeniedError("این کلاس متعلق به شما نیست.")
+            raise PermissionDeniedError("This class does not belong to you.")
         member = self.db.find_member(member_username)
         if member is None:
-            raise NotFoundError("عضو یافت نشد.")
+            raise NotFoundError("Member not found.")
         is_registered = any(
             registration.class_id == group_class.id
             and registration.member_username == member_username
@@ -70,7 +70,7 @@ class ProgramService:
             for registration in self.db.registrations
         )
         if not is_registered:
-            raise ValidationError("این عضو در کلاس انتخابی ثبت‌نام نکرده است.")
+            raise ValidationError("This member is not registered in the selected class.")
         return group_class, member
 
     # ------------------------------------------------------------------
@@ -85,13 +85,13 @@ class ProgramService:
         rest_seconds: str | int,
         description: str = "",
     ) -> Exercise:
-        name = validators.validate_title(name, "نام حرکت")
-        sets_int = validators.validate_positive_int(sets, "تعداد ست")
-        reps_int = validators.validate_positive_int(reps, "تعداد تکرار")
-        rest_int = validators.validate_non_negative_int(rest_seconds, "زمان استراحت")
+        name = validators.validate_title(name, "Exercise name")
+        sets_int = validators.validate_positive_int(sets, "Sets")
+        reps_int = validators.validate_positive_int(reps, "Reps")
+        rest_int = validators.validate_non_negative_int(rest_seconds, "Rest time")
         description = description.strip()
         if len(description) > 200:
-            raise ValidationError("توضیح حرکت حداکثر می‌تواند ۲۰۰ کاراکتر باشد.")
+            raise ValidationError("Exercise description can be at most 200 characters long.")
         return Exercise(
             name=name,
             sets=sets_int,
@@ -100,7 +100,7 @@ class ProgramService:
             description=description,
         )
 
-    @log_action("ذخیره برنامه تمرینی")
+    @log_action("Save Training Program")
     def save_program(
         self,
         coach_username: str,
@@ -110,7 +110,7 @@ class ProgramService:
     ) -> TrainingProgram:
         self._authorize(coach_username, class_id, member_username)
         if not exercises:
-            raise ValidationError("برنامه تمرینی باید حداقل یک حرکت داشته باشد.")
+            raise ValidationError("A training program must contain at least one exercise.")
 
         now = datetime.now().strftime("%Y-%m-%d %H:%M")
         program = self.db.find_program(int(class_id), member_username)

@@ -14,24 +14,24 @@ from app.ui.common import (
 )
 
 ROLE_TITLES = {
-    ROLE_ADMIN: "ورود مدیر باشگاه",
-    ROLE_COACH: "ورود مربی",
-    ROLE_MEMBER: "ورود عضو باشگاه",
+    ROLE_ADMIN: "Admin Login",
+    ROLE_COACH: "Coach Login",
+    ROLE_MEMBER: "Member Login",
 }
 
 
 def run_start_menu(services: Services) -> None:
     while True:
-        show_header("سامانه مدیریت باشگاه ورزشی")
-        print("  1) ورود مدیر باشگاه")
-        print("  2) ورود مربی")
-        print("  3) ورود عضو باشگاه")
-        print("  4) خروج")
+        show_header("Sports Club Management System")
+        print("  1) Admin Login")
+        print("  2) Coach Login")
+        print("  3) Member Login")
+        print("  4) Exit")
         try:
-            raw = input("انتخاب شما: ").strip()
+            raw = input("Your choice: ").strip()
         except EOFError:
             print()
-            show_message("پایان ورودی؛ خروج از برنامه.")
+            show_message("End of input; exiting the program.")
             return
         if raw == "1":
             _login_and_open(services, ROLE_ADMIN)
@@ -40,18 +40,18 @@ def run_start_menu(services: Services) -> None:
         elif raw == "3":
             _login_and_open(services, ROLE_MEMBER)
         elif raw == "4":
-            show_message("خداحافظ! روز خوبی داشته باشید.")
+            show_message("Goodbye! Have a great day.")
             return
         else:
-            show_error("گزینهٔ نامعتبر است؛ لطفاً عددی بین ۱ تا ۴ وارد کنید.")
+            show_error("Invalid option; please enter a number between 1 and 4.")
 
 
 def _login_and_open(services: Services, role: str) -> None:
     while True:
         show_header(ROLE_TITLES[role])
         try:
-            username = ask_text("نام کاربری")
-            password = ask_text("رمز عبور")
+            username = ask_text("Username")
+            password = ask_text("Password")
         except BackSignal:
             return
 
@@ -60,8 +60,8 @@ def _login_and_open(services: Services, role: str) -> None:
         except AuthenticationError as exc:
             show_error(str(exc))
             choice = ask_choice(
-                "چه کاری انجام می‌دهید؟",
-                [("1", "تلاش مجدد"), ("2", "بازگشت به منوی شروع")],
+                "What would you like to do?",
+                [("1", "Try again"), ("2", "Back to start menu")],
                 allow_back=False,
             )
             if choice == "2":

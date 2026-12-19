@@ -113,10 +113,10 @@ class ValidatorTests(unittest.TestCase):
     # Day / time -------------------------------------------------------
 
     def test_day(self) -> None:
-        self.assertEqual(validators.validate_day("شنبه"), "شنبه")
-        self.assertEqual(validators.validate_day("  جمعه "), "جمعه")
+        self.assertEqual(validators.validate_day("Saturday"), "Saturday")
+        self.assertEqual(validators.validate_day("  Friday "), "Friday")
         with self.assertRaises(ValidationError):
-            validators.validate_day("Saturday")
+            validators.validate_day("Funday")
 
     def test_time_normalizes_and_validates(self) -> None:
         self.assertEqual(validators.validate_time("8:05"), "08:05")

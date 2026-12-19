@@ -17,9 +17,9 @@ class ProgramServiceTests(ServiceTestCase):
         self.services.registrations.register("member1", 1)
 
     def _exercise(
-        self, name: str = "پرس سینه", sets: int = 3, reps: int = 10, rest: int = 60
+        self, name: str = "Bench Press", sets: int = 3, reps: int = 10, rest: int = 60
     ):
-        return ProgramService.validate_exercise(name, sets, reps, rest, "توضیح حرکت")
+        return ProgramService.validate_exercise(name, sets, reps, rest, "Exercise description")
 
     def test_coach_classes_and_class_members(self) -> None:
         coach1_classes = self.services.programs.coach_classes("coach1")
@@ -39,34 +39,34 @@ class ProgramServiceTests(ServiceTestCase):
         self.assertEqual(program.member_username, "member1")
         self.assertTrue(program.updated_at)
         self.assertEqual(len(program.exercises), 1)
-        self.assertEqual(program.exercises[0].name, "پرس سینه")
+        self.assertEqual(program.exercises[0].name, "Bench Press")
 
-        second = self._exercise("اسکوات", 4, 12, 90)
+        second = self._exercise("Squat", 4, 12, 90)
         self.services.programs.save_program("coach1", 1, "member1", [exercise, second])
         stored = self.services.programs.get_program(1, "member1")
         self.assertIsNotNone(stored)
         assert stored is not None
-        self.assertEqual([item.name for item in stored.exercises], ["پرس سینه", "اسکوات"])
+        self.assertEqual([item.name for item in stored.exercises], ["Bench Press", "Squat"])
         # Only one program record per (class, member).
         self.assertEqual(len(self.db.programs), 1)
 
         programs = self.services.programs.member_programs("member1")
         self.assertEqual(len(programs), 1)
         group_class, member_program = programs[0]
-        self.assertEqual(group_class.title, "بدنسازی صبحگاهی")
+        self.assertEqual(group_class.title, "Morning Bodybuilding")
         self.assertEqual(len(member_program.exercises), 2)
         self.assertEqual(self.services.programs.member_programs("member2"), [])
 
     def test_edit_program_replaces_exercises(self) -> None:
         first = self._exercise()
-        second = self._exercise("اسکوات", 4, 12, 90)
+        second = self._exercise("Squat", 4, 12, 90)
         self.services.programs.save_program("coach1", 1, "member1", [first, second])
-        edited = self._exercise("پرس سینه دمبل", 5, 8, 120)
+        edited = self._exercise("Dumbbell Bench Press", 5, 8, 120)
         self.services.programs.save_program("coach1", 1, "member1", [edited])
         stored = self.services.programs.get_program(1, "member1")
         assert stored is not None
         self.assertEqual(len(stored.exercises), 1)
-        self.assertEqual(stored.exercises[0].name, "پرس سینه دمبل")
+        self.assertEqual(stored.exercises[0].name, "Dumbbell Bench Press")
         self.assertEqual(stored.exercises[0].sets, 5)
 
     def test_program_authorization(self) -> None:
@@ -96,16 +96,16 @@ class ProgramServiceTests(ServiceTestCase):
             {"rest_seconds": -5},
             {"name": "x"},
         ):
-            payload = {"name": "پرس سینه", "sets": 3, "reps": 10, "rest_seconds": 60}
+            payload = {"name": "Bench Press", "sets": 3, "reps": 10, "rest_seconds": 60}
             payload.update(kwargs)
             with self.subTest(kwargs=kwargs):
                 with self.assertRaises(ValidationError):
                     ProgramService.validate_exercise(**payload)
         # Zero rest time is allowed.
-        exercise = ProgramService.validate_exercise("پلانک", 3, 30, 0)
+        exercise = ProgramService.validate_exercise("Plank", 3, 30, 0)
         self.assertEqual(exercise.rest_seconds, 0)
         with self.assertRaises(ValidationError):
-            ProgramService.validate_exercise("پلانک", 3, 30, 0, "x" * 201)
+            ProgramService.validate_exercise("Plank", 3, 30, 0, "x" * 201)
 
     def test_member_cannot_edit_programs_through_service(self) -> None:
         # The service API requires the coach's username; the member's username
@@ -135,8 +135,8 @@ class ReportAndGeneratorTests(ServiceTestCase):
 
         self.assertEqual(self.services.reports.total_revenue(), 1_350_000 + 500_000)
         revenue = self.services.reports.revenue_by_plan()
-        self.assertEqual(revenue["سه‌ماهه"], 1_350_000)
-        self.assertEqual(revenue["یک‌ماهه"], 500_000)
+        self.assertEqual(revenue["3-Month"], 1_350_000)
+        self.assertEqual(revenue["1-Month"], 500_000)
 
         per_class = {
             group_class.id: (active, total)
@@ -216,15 +216,15 @@ class AuditLogTests(ServiceTestCase):
     def test_log_action_records_success_and_failure(self) -> None:
         log_file = self.db.path(LOGS_FILE)
         self.services.auth.login("admin", "Admin@123", "admin")
-        self.services.halls.add_hall("سالن تست", 10, "دمبل")
+        self.services.halls.add_hall("Test Hall", 10, "Dumbbell")
         content = log_file.read_text(encoding="utf-8")
-        self.assertIn("user=admin action=افزودن سالن result=success", content)
+        self.assertIn("user=admin action=Add Hall result=success", content)
 
         with self.assertRaises(Exception):
-            self.services.halls.add_hall("سالن تست", 10, "دمبل")
+            self.services.halls.add_hall("Test Hall", 10, "Dumbbell")
         content = log_file.read_text(encoding="utf-8")
         # The same action is logged again with its failure details.
-        self.assertIn("user=admin action=افزودن سالن result=failure", content)
+        self.assertIn("user=admin action=Add Hall result=failure", content)
         self.assertIn("DuplicateError", content)
 
     def test_log_action_keeps_function_metadata(self) -> None:

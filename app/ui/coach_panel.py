@@ -24,20 +24,20 @@ from app.ui.common import (
 
 def run(services: Services, current_user: User) -> None:
     while True:
-        show_header(f"پنل مربی - خوش آمدید {current_user.name}")
-        print("  1) مشاهده کلاس‌های خود")
-        print("  2) مدیریت برنامه تمرینی اعضا")
-        print("  3) خروج")
+        show_header(f"Coach Panel - Welcome {current_user.name}")
+        print("  1) View My Classes")
+        print("  2) Manage Members' Training Programs")
+        print("  3) Exit")
         choice = read_menu_choice()
         if choice == "1":
             _view_my_classes_flow(services, current_user)
         elif choice == "2":
             run_flow(_manage_programs_flow, services, current_user)
         elif choice == "3":
-            show_message("خروج از پنل مربی...")
+            show_message("Exiting coach panel...")
             return
         else:
-            show_error("گزینهٔ نامعتبر است؛ لطفاً یکی از شماره‌های منو را وارد کنید.")
+            show_error("Invalid option; please enter a menu number.")
 
 
 # ===========================================================================
@@ -46,10 +46,10 @@ def run(services: Services, current_user: User) -> None:
 
 
 def _view_my_classes_flow(services: Services, coach: User) -> None:
-    show_header("کلاس‌های من")
+    show_header("My Classes")
     classes = services.programs.coach_classes(coach.username)
     if not classes:
-        show_warning("هیچ کلاسی به شما اختصاص داده نشده است.")
+        show_warning("No classes have been assigned to you.")
         pause()
         return
 
@@ -57,7 +57,7 @@ def _view_my_classes_flow(services: Services, coach: User) -> None:
     for group_class in classes:
         hall = services.db.find_hall(group_class.hall_id)
         members = services.programs.class_members(group_class.id)
-        member_names = "، ".join(member.name for member in members) if members else "-"
+        member_names = ", ".join(member.name for member in members) if members else "-"
         rows.append(
             (
                 group_class.title,
@@ -70,7 +70,7 @@ def _view_my_classes_flow(services: Services, coach: User) -> None:
             )
         )
     print_table(
-        ["عنوان", "نوع ورزش", "روز", "ساعت", "سالن", "ظرفیت", "اعضای ثبت‌نام‌شده"],
+        ["Title", "Sport", "Day", "Time", "Hall", "Capacity", "Registered Members"],
         rows,
     )
     pause()
@@ -82,12 +82,12 @@ def _view_my_classes_flow(services: Services, coach: User) -> None:
 
 
 def _manage_programs_flow(services: Services, coach: User) -> None:
-    show_header("مدیریت برنامه تمرینی اعضا")
+    show_header("Manage Members' Training Programs")
     classes = services.programs.coach_classes(coach.username)
     if not classes:
-        raise NotFoundError("هیچ کلاسی به شما اختصاص داده نشده است.")
+        raise NotFoundError("No classes have been assigned to you.")
     print_table(
-        ["شناسه", "عنوان", "نوع ورزش", "روز", "ساعت", "وضعیت"],
+        ["ID", "Title", "Sport", "Day", "Time", "Status"],
         [
             (
                 group_class.id,
@@ -102,36 +102,36 @@ def _manage_programs_flow(services: Services, coach: User) -> None:
     )
     class_ids = {group_class.id for group_class in classes}
     while True:
-        class_id = ask_int("شناسه کلاس")
+        class_id = ask_int("Class ID")
         if class_id in class_ids:
             break
-        show_error("کلاسی با این شناسه در فهرست کلاس‌های شما نیست.")
+        show_error("No class with this ID is in your class list.")
     group_class = services.classes.get_class(class_id)
 
     members = services.programs.class_members(class_id)
     if not members:
-        show_warning("هیچ عضوی در این کلاس ثبت‌نام نکرده است.")
+        show_warning("No members are registered in this class.")
         pause()
         return
     print_table(
-        ["نام کاربری", "نام"],
+        ["Username", "Name"],
         [(member.username, member.name) for member in members],
     )
     usernames = {member.username for member in members}
     while True:
-        username = ask_text("نام کاربری عضو")
+        username = ask_text("Member username")
         if username in usernames:
             break
-        show_error("این عضو در کلاس انتخاب‌شده ثبت‌نام نکرده است.")
+        show_error("This member is not registered in the selected class.")
     member = services.db.find_member(username)
     if member is None:
-        raise NotFoundError("عضو یافت نشد.")
+        raise NotFoundError("Member not found.")
     _program_editor(services, coach, group_class, member)
 
 
 def _print_exercises(exercises: list[Exercise]) -> None:
     if not exercises:
-        print("  (هنوز حرکتی ثبت نشده است)")
+        print("  (No exercises have been added yet)")
         return
     rows = [
         (
@@ -145,7 +145,7 @@ def _print_exercises(exercises: list[Exercise]) -> None:
         for index, exercise in enumerate(exercises)
     ]
     print_table(
-        ["ردیف", "نام حرکت", "تعداد ست", "تعداد تکرار", "استراحت (ثانیه)", "توضیحات"],
+        ["#", "Exercise Name", "Sets", "Reps", "Rest (seconds)", "Description"],
         rows,
     )
 
@@ -154,14 +154,16 @@ def _program_editor(
     services: Services, coach: User, group_class: GroupClass, member: Member
 ) -> None:
     while True:
-        show_header(f"برنامه تمرینی «{member.name}» - کلاس «{group_class.title}»")
+        show_header(
+            f"Training Program for '{member.name}' - Class '{group_class.title}'"
+        )
         program = services.programs.get_program(group_class.id, member.username)
         exercises = list(program.exercises) if program is not None else []
         _print_exercises(exercises)
-        print("  1) افزودن حرکت")
-        print("  2) ویرایش حرکت")
-        print("  3) حذف حرکت")
-        print("  0) بازگشت")
+        print("  1) Add Exercise")
+        print("  2) Edit Exercise")
+        print("  3) Delete Exercise")
+        print("  0) Back")
         choice = read_menu_choice()
         if choice == "1":
             run_flow(
@@ -178,18 +180,18 @@ def _program_editor(
         elif choice == "0":
             return
         else:
-            show_error("گزینهٔ نامعتبر است.")
+            show_error("Invalid option.")
 
 
 def _ask_exercise_fields(services: Services) -> Exercise:
     name = ask_text(
-        "نام حرکت", validator=lambda value: validators.validate_title(value, "نام حرکت")
+        "Exercise name", validator=lambda value: validators.validate_title(value, "Exercise name")
     )
-    sets = ask_int("تعداد ست")
-    reps = ask_int("تعداد تکرار")
-    rest = ask_int("زمان استراحت (ثانیه)", allow_zero=True, default_zero=True)
+    sets = ask_int("Sets")
+    reps = ask_int("Reps")
+    rest = ask_int("Rest time (seconds)", allow_zero=True, default_zero=True)
     description = ask_text(
-        "توضیح حرکت (اختیاری؛ Enter = بدون توضیح)",
+        "Exercise description (optional; Enter = no description)",
         allow_empty=True,
         validator=validators.validate_non_empty_text,
     )
@@ -203,16 +205,16 @@ def _add_exercise_flow(
     member: Member,
     exercises: list[Exercise],
 ) -> None:
-    show_header("افزودن حرکت")
+    show_header("Add Exercise")
     exercise = _ask_exercise_fields(services)
     services.programs.save_program(
         coach.username, group_class.id, member.username, exercises + [exercise]
     )
-    show_success(f"حرکت «{exercise.name}» به برنامه تمرینی اضافه شد.")
+    show_success(f"Exercise '{exercise.name}' was added to the training program.")
 
 
 def _pick_exercise_index(count: int) -> int:
-    number = ask_int(f"شماره حرکت (۱ تا {count})", min_value=1, max_value=count)
+    number = ask_int(f"Exercise number (1 to {count})", min_value=1, max_value=count)
     return number - 1
 
 
@@ -223,32 +225,32 @@ def _edit_exercise_flow(
     member: Member,
     exercises: list[Exercise],
 ) -> None:
-    show_header("ویرایش حرکت")
+    show_header("Edit Exercise")
     if not exercises:
-        show_warning("هنوز حرکتی برای ویرایش وجود ندارد.")
+        show_warning("There are no exercises to edit yet.")
         return
     _print_exercises(exercises)
     index = _pick_exercise_index(len(exercises))
     current = exercises[index]
 
     name = ask_optional_text(
-        "نام حرکت جدید",
+        "New exercise name",
         current.name,
-        validator=lambda value: validators.validate_title(value, "نام حرکت"),
+        validator=lambda value: validators.validate_title(value, "Exercise name"),
     )
-    sets = ask_optional_int("تعداد ست جدید", current.sets)
-    reps = ask_optional_int("تعداد تکرار جدید", current.reps)
+    sets = ask_optional_int("New sets", current.sets)
+    reps = ask_optional_int("New reps", current.reps)
     rest = ask_optional_int(
-        "زمان استراحت جدید (ثانیه)", current.rest_seconds, minimum=0, allow_back=False
+        "New rest time (seconds)", current.rest_seconds, minimum=0, allow_back=False
     )
     description = ask_optional_text(
-        "توضیح جدید",
+        "New description",
         current.description,
         validator=validators.validate_non_empty_text,
     )
 
     if name is None and sets is None and reps is None and rest is None and description is None:
-        show_warning("هیچ تغییری اعمال نشد.")
+        show_warning("No changes were applied.")
         return
 
     updated_exercise = services.programs.validate_exercise(
@@ -263,7 +265,7 @@ def _edit_exercise_flow(
     services.programs.save_program(
         coach.username, group_class.id, member.username, updated_list
     )
-    show_success(f"حرکت «{updated_exercise.name}» به‌روزرسانی شد.")
+    show_success(f"Exercise '{updated_exercise.name}' was updated.")
 
 
 def _delete_exercise_flow(
@@ -273,13 +275,14 @@ def _delete_exercise_flow(
     member: Member,
     exercises: list[Exercise],
 ) -> None:
-    show_header("حذف حرکت")
+    show_header("Delete Exercise")
     if not exercises:
-        show_warning("هنوز حرکتی برای حذف وجود ندارد.")
+        show_warning("There are no exercises to delete yet.")
         return
     if len(exercises) == 1:
         show_warning(
-            "برنامه تمرینی باید حداقل یک حرکت داشته باشد؛ تنها حرکت باقی‌مانده قابل حذف نیست."
+            "A training program must contain at least one exercise; "
+            "the only remaining exercise cannot be deleted."
         )
         return
     _print_exercises(exercises)
@@ -289,4 +292,4 @@ def _delete_exercise_flow(
     services.programs.save_program(
         coach.username, group_class.id, member.username, updated_list
     )
-    show_success(f"حرکت «{removed.name}» از برنامه تمرینی حذف شد.")
+    show_success(f"Exercise '{removed.name}' was removed from the training program.")

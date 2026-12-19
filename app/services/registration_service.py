@@ -48,24 +48,24 @@ class RegistrationService:
     # Mutations
     # ------------------------------------------------------------------
 
-    @log_action("ثبت‌نام در کلاس")
+    @log_action("Register in Class")
     def register(
         self, member_username: str, class_id: int, today: date | None = None
     ) -> Registration:
         member = self.db.find_member(member_username)
         if member is None:
-            raise NotFoundError("عضو یافت نشد.")
+            raise NotFoundError("Member not found.")
         group_class = self.db.find_class(int(class_id))
         if group_class is None:
-            raise NotFoundError(f"کلاسی با شناسه {class_id} یافت نشد.")
+            raise NotFoundError(f"Class with ID {class_id} not found.")
 
         status_key, _, _ = self.subscriptions.get_status(member_username, today=today)
         if status_key != STATUS_ACTIVE:
             raise ValidationError(
-                "برای ثبت‌نام در کلاس باید اشتراک فعال داشته باشید."
+                "You must have an active subscription to register in a class."
             )
         if not group_class.active:
-            raise ValidationError("این کلاس غیرفعال است و امکان ثبت‌نام ندارد.")
+            raise ValidationError("This class is inactive and cannot be registered for.")
 
         active_registrations = [
             registration
@@ -76,9 +76,9 @@ class RegistrationService:
             registration.member_username == member_username
             for registration in active_registrations
         ):
-            raise DuplicateError("شما قبلاً در این کلاس ثبت‌نام کرده‌اید.")
+            raise DuplicateError("You are already registered in this class.")
         if len(active_registrations) >= group_class.capacity:
-            raise ValidationError("ظرفیت این کلاس تکمیل شده است.")
+            raise ValidationError("This class is full.")
 
         today = today or date.today()
         registration = Registration(
@@ -93,11 +93,11 @@ class RegistrationService:
         self.db.save_registrations()
         return registration
 
-    @log_action("انصراف از کلاس")
+    @log_action("Cancel Class Registration")
     def cancel(self, member_username: str, class_id: int) -> Registration:
         registration = self.active_registration_for(member_username, class_id)
         if registration is None:
-            raise NotFoundError("ثبت‌نام فعالی برای این کلاس پیدا نشد.")
+            raise NotFoundError("No active registration found for this class.")
         # History is kept; only the status becomes inactive.
         registration.active = False
         self.db.save_registrations()

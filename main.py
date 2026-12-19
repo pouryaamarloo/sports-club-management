@@ -12,7 +12,7 @@ from app.ui.start_menu import run_start_menu
 
 
 def _configure_console() -> None:
-    """Force UTF-8 output so Persian text renders correctly on Windows."""
+    """Force UTF-8 output so text renders correctly on Windows."""
     for stream_name in ("stdout", "stderr"):
         stream = getattr(sys, stream_name, None)
         if stream is not None and hasattr(stream, "reconfigure"):
@@ -30,14 +30,14 @@ def main() -> int:
         services = build_services(db)
         run_start_menu(services)
     except KeyboardInterrupt:
-        print("\nخروج از برنامه...")
+        print("\nExiting the program...")
     except EOFError:
-        print("\nپایان ورودی؛ خروج از برنامه.")
+        print("\nEnd of input; exiting the program.")
     except StorageError as exc:
         show_error(str(exc))
         return 1
     except ClubError as exc:
-        show_error(f"خطای غیرمنتظره: {exc}")
+        show_error(f"Unexpected error: {exc}")
         return 1
     return 0
 

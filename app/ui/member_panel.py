@@ -26,15 +26,15 @@ from app.ui.common import (
 def run(services: Services, current_user: User) -> None:
     member = services.db.find_member(current_user.username)
     if member is None:
-        show_error("حساب عضو یافت نشد.")
+        show_error("Member account not found.")
         return
     while True:
-        show_header(f"پنل عضو - خوش آمدید {member.name}")
-        print("  1) پروفایل و وضعیت اشتراک")
-        print("  2) کیف پول")
-        print("  3) کلاس‌ها")
-        print("  4) برنامه تمرینی")
-        print("  5) خروج")
+        show_header(f"Member Panel - Welcome {member.name}")
+        print("  1) Profile & Subscription Status")
+        print("  2) Wallet")
+        print("  3) Classes")
+        print("  4) Training Program")
+        print("  5) Exit")
         choice = read_menu_choice()
         if choice == "1":
             _profile_flow(services, member)
@@ -45,10 +45,10 @@ def run(services: Services, current_user: User) -> None:
         elif choice == "4":
             _program_flow(services, member)
         elif choice == "5":
-            show_message("خروج از پنل عضو...")
+            show_message("Exiting member panel...")
             return
         else:
-            show_error("گزینهٔ نامعتبر است؛ لطفاً یکی از شماره‌های منو را وارد کنید.")
+            show_error("Invalid option; please enter a menu number.")
 
 
 # ===========================================================================
@@ -57,19 +57,19 @@ def run(services: Services, current_user: User) -> None:
 
 
 def _profile_flow(services: Services, member: Member) -> None:
-    show_header("پروفایل و وضعیت اشتراک")
+    show_header("Profile & Subscription Status")
     status_key, status_label, latest = services.subscriptions.get_status(member.username)
-    print(f"  نام: {member.name}")
-    print(f"  نام کاربری: {member.username}")
-    print(f"  ایمیل: {member.email}")
-    print(f"  وضعیت حساب: {member.status_label}")
-    print(f"  نوع اشتراک: {latest.plan_title if latest else '-'}")
-    print(f"  تاریخ شروع: {latest.start_date if latest else '-'}")
-    print(f"  تاریخ پایان: {latest.end_date if latest else '-'}")
-    print(f"  وضعیت اشتراک: {status_label}")
+    print(f"  Name: {member.name}")
+    print(f"  Username: {member.username}")
+    print(f"  Email: {member.email}")
+    print(f"  Account Status: {member.status_label}")
+    print(f"  Subscription Type: {latest.plan_title if latest else '-'}")
+    print(f"  Start Date: {latest.start_date if latest else '-'}")
+    print(f"  End Date: {latest.end_date if latest else '-'}")
+    print(f"  Subscription Status: {status_label}")
     if status_key == "active" and latest is not None:
         remaining = (date.fromisoformat(latest.end_date) - date.today()).days
-        print(f"  روزهای باقی‌مانده: {remaining} روز")
+        print(f"  Days Remaining: {remaining} days")
     pause()
 
 
@@ -80,12 +80,12 @@ def _profile_flow(services: Services, member: Member) -> None:
 
 def _wallet_menu(services: Services, member: Member) -> None:
     while True:
-        show_header(f"کیف پول - {member.name}")
-        print("  1) مشاهده موجودی")
-        print("  2) شارژ کیف پول")
-        print("  3) مشاهده تراکنش‌ها")
-        print("  4) پرداخت یا تمدید اشتراک")
-        print("  0) بازگشت")
+        show_header(f"Wallet - {member.name}")
+        print("  1) View Balance")
+        print("  2) Charge Wallet")
+        print("  3) View Transactions")
+        print("  4) Pay or Renew Subscription")
+        print("  0) Back")
         choice = read_menu_choice()
         if choice == "1":
             _wallet_balance_flow(services, member)
@@ -98,20 +98,20 @@ def _wallet_menu(services: Services, member: Member) -> None:
         elif choice == "0":
             return
         else:
-            show_error("گزینهٔ نامعتبر است.")
+            show_error("Invalid option.")
 
 
 def _wallet_balance_flow(services: Services, member: Member) -> None:
-    show_header("موجودی کیف پول")
+    show_header("Wallet Balance")
     balance = services.wallet.get_balance(member.username)
-    print(f"  موجودی فعلی کیف پول شما: {balance:,} تومان")
+    print(f"  Current wallet balance: {balance:,} Toman")
     pause()
 
 
 def _validate_card_number(value: str) -> str:
     digits = re.sub(r"[\s\-]", "", value)
     if not re.fullmatch(r"\d{16}", digits):
-        raise ValidationError("شماره کارت باید ۱۶ رقم باشد.")
+        raise ValidationError("Card number must be 16 digits.")
     return digits
 
 
@@ -119,41 +119,42 @@ def _validate_fixed_digits(length: int, field_label: str):
     def validator(value: str) -> str:
         digits = value.strip()
         if not re.fullmatch(rf"\d{{{length}}}", digits):
-            raise ValidationError(f"{field_label} باید {length} رقم باشد.")
+            raise ValidationError(f"{field_label} must be {length} digits.")
         return digits
 
     return validator
 
 
 def _wallet_charge_flow(services: Services, member: Member) -> None:
-    show_header("شارژ کیف پول")
+    show_header("Charge Wallet")
     balance = services.wallet.get_balance(member.username)
-    print(f"  موجودی فعلی: {balance:,} تومان")
-    amount = ask_int("مبلغ شارژ (تومان)")
-    card = ask_text("شماره کارت (۱۶ رقم)", validator=_validate_card_number)
-    exp_month = ask_int("ماه انقضا (۱ تا ۱۲)", min_value=1, max_value=12)
-    exp_year = ask_int("سال انقضا (مثال: 1405)", min_value=1403, max_value=1408)
+    print(f"  Current balance: {balance:,} Toman")
+    amount = ask_int("Charge amount (Toman)")
+    card = ask_text("Card number (16 digits)", validator=_validate_card_number)
+    exp_month = ask_int("Expiration month (1-12)", min_value=1, max_value=12)
+    exp_year = ask_int("Expiration year (e.g., 1405)", min_value=1403, max_value=1408)
     password = ask_text(
-        "رمز دوم / رمز پویا (۶ رقم)", validator=_validate_fixed_digits(6, "رمز دوم")
+        "Second password / dynamic password (6 digits)",
+        validator=_validate_fixed_digits(6, "Second password"),
     )
-    cvv2 = ask_text("CVV2 (۳ رقم)", validator=_validate_fixed_digits(3, "CVV2"))
+    cvv2 = ask_text("CVV2 (3 digits)", validator=_validate_fixed_digits(3, "CVV2"))
 
     transaction = services.wallet.charge(
         member.username, amount, card, exp_month, exp_year, password, cvv2
     )
     new_balance = services.wallet.get_balance(member.username)
     show_success(
-        "کیف پول با موفقیت شارژ شد.\n"
-        f"  مبلغ: {amount:,} تومان | شماره پیگیری: {transaction.tracking_code}\n"
-        f"  موجودی جدید: {new_balance:,} تومان"
+        "Wallet charged successfully.\n"
+        f"  Amount: {amount:,} Toman | Tracking code: {transaction.tracking_code}\n"
+        f"  New balance: {new_balance:,} Toman"
     )
 
 
 def _wallet_transactions_flow(services: Services, member: Member) -> None:
-    show_header("تراکنش‌های کیف پول")
+    show_header("Wallet Transactions")
     transactions = services.wallet.list_transactions(member.username)
     if not transactions:
-        show_warning("هنوز هیچ تراکنشی برای شما ثبت نشده است.")
+        show_warning("No transactions have been recorded for you yet.")
         pause()
         return
     rows = [
@@ -166,34 +167,37 @@ def _wallet_transactions_flow(services: Services, member: Member) -> None:
         )
         for transaction in transactions
     ]
-    print_table(["نوع تراکنش", "مبلغ (تومان)", "تاریخ", "توضیح", "شماره پیگیری"], rows)
+    print_table(
+        ["Transaction Type", "Amount (Toman)", "Date", "Description", "Tracking Code"],
+        rows,
+    )
     pause()
 
 
 def _wallet_pay_subscription_flow(services: Services, member: Member) -> None:
-    show_header("پرداخت یا تمدید اشتراک")
+    show_header("Pay or Renew Subscription")
     balance = services.wallet.get_balance(member.username)
     status_key, status_label, latest = services.subscriptions.get_status(member.username)
-    print(f"  موجودی کیف پول: {balance:,} تومان")
-    status_line = f"  وضعیت اشتراک فعلی: {status_label}"
+    print(f"  Wallet balance: {balance:,} Toman")
+    status_line = f"  Current subscription status: {status_label}"
     if status_key == "active" and latest is not None:
-        status_line += f" (تا {latest.end_date})"
+        status_line += f" (valid until {latest.end_date})"
     print(status_line)
 
     options = [
-        (key, f"{plan['title']} - {plan['days']} روز - {plan['price']:,} تومان")
+        (key, f"{plan['title']} - {plan['days']} days - {plan['price']:,} Toman")
         for key, plan in SUBSCRIPTION_PLANS.items()
     ]
-    plan_key = ask_choice("اشتراک مورد نظر را انتخاب کنید:", options)
+    plan_key = ask_choice("Choose a subscription plan:", options)
     was_active = status_key == "active"
     payment = services.subscriptions.pay_from_wallet(member.username, plan_key)
     new_balance = services.wallet.get_balance(member.username)
-    action_label = "تمدید" if was_active else "ایجاد"
+    action_label = "renewed" if was_active else "created"
     show_success(
-        f"اشتراک «{payment.plan_title}» با موفقیت {action_label} شد.\n"
-        f"  مبلغ پرداختی: {payment.amount:,} تومان | شماره پیگیری: {payment.tracking_code}\n"
-        f"  تاریخ شروع: {payment.start_date} | تاریخ پایان: {payment.end_date}\n"
-        f"  موجودی جدید کیف پول: {new_balance:,} تومان"
+        f"Subscription '{payment.plan_title}' {action_label} successfully.\n"
+        f"  Amount paid: {payment.amount:,} Toman | Tracking code: {payment.tracking_code}\n"
+        f"  Start date: {payment.start_date} | End date: {payment.end_date}\n"
+        f"  New wallet balance: {new_balance:,} Toman"
     )
 
 
@@ -204,11 +208,11 @@ def _wallet_pay_subscription_flow(services: Services, member: Member) -> None:
 
 def _classes_menu(services: Services, member: Member) -> None:
     while True:
-        show_header("کلاس‌ها")
-        print("  1) مشاهده کلاس‌های قابل ثبت‌نام")
-        print("  2) ثبت‌نام در کلاس")
-        print("  3) کلاس‌های من و انصراف")
-        print("  0) بازگشت")
+        show_header("Classes")
+        print("  1) View Available Classes")
+        print("  2) Register in Class")
+        print("  3) My Classes & Cancellation")
+        print("  0) Back")
         choice = read_menu_choice()
         if choice == "1":
             _view_available_classes_flow(services)
@@ -219,7 +223,7 @@ def _classes_menu(services: Services, member: Member) -> None:
         elif choice == "0":
             return
         else:
-            show_error("گزینهٔ نامعتبر است.")
+            show_error("Invalid option.")
 
 
 def _print_available_classes(
@@ -249,15 +253,15 @@ def _print_available_classes(
         )
     print_table(
         [
-            "شناسه",
-            "عنوان",
-            "نوع ورزش",
-            "مربی",
-            "سالن",
-            "روز",
-            "ساعت",
-            "ظرفیت کل",
-            "ظرفیت باقی‌مانده",
+            "ID",
+            "Title",
+            "Sport",
+            "Coach",
+            "Hall",
+            "Day",
+            "Time",
+            "Total Capacity",
+            "Remaining Capacity",
         ],
         rows,
     )
@@ -265,39 +269,42 @@ def _print_available_classes(
 
 
 def _view_available_classes_flow(services: Services) -> None:
-    show_header("کلاس‌های قابل ثبت‌نام")
+    show_header("Available Classes")
     rows = _print_available_classes(services)
     if not rows:
-        show_warning("در حال حاضر هیچ کلاس فعالی برای ثبت‌نام وجود ندارد.")
+        show_warning("There are currently no active classes available for registration.")
     pause()
 
 
 def _register_class_flow(services: Services, member: Member) -> None:
-    show_header("ثبت‌نام در کلاس")
+    show_header("Register in Class")
     rows = _print_available_classes(services, registerable_only=True)
     if not rows:
-        show_warning("در حال حاضر هیچ کلاس قابل ثبت‌نامی (فعال با ظرفیت آزاد) وجود ندارد.")
+        show_warning(
+            "There are currently no classes available for registration "
+            "(active with free capacity)."
+        )
         return
     available_ids = {int(row[0]) for row in rows}
     while True:
-        class_id = ask_int("شناسه کلاس مورد نظر")
+        class_id = ask_int("Class ID")
         if class_id in available_ids:
             break
-        show_error("کلاسی با این شناسه در فهرست کلاس‌های قابل ثبت‌نام نیست.")
+        show_error("No class with this ID is in the list of available classes.")
 
     registration = services.registrations.register(member.username, class_id)
     group_class = services.classes.get_class(class_id)
     show_success(
-        f"ثبت‌نام شما در کلاس «{group_class.title}» انجام شد.\n"
-        f"  تاریخ ثبت‌نام: {registration.registered_at} | شماره پیگیری: {registration.tracking_code}"
+        f"You have successfully registered in class '{group_class.title}'.\n"
+        f"  Registration date: {registration.registered_at} | Tracking code: {registration.tracking_code}"
     )
 
 
 def _my_classes_flow(services: Services, member: Member) -> None:
-    show_header("کلاس‌های من")
+    show_header("My Classes")
     registrations = services.registrations.member_registrations(member.username)
     if not registrations:
-        show_warning("هنوز در هیچ کلاسی ثبت‌نام نکرده‌اید.")
+        show_warning("You have not registered in any classes yet.")
         pause()
         return
 
@@ -313,7 +320,7 @@ def _my_classes_flow(services: Services, member: Member) -> None:
         rows.append(
             (
                 registration.class_id,
-                group_class.title if group_class else f"کلاس {registration.class_id}",
+                group_class.title if group_class else f"Class {registration.class_id}",
                 coach.name if coach else "-",
                 group_class.schedule_label if group_class else "-",
                 registration.registered_at,
@@ -325,37 +332,41 @@ def _my_classes_flow(services: Services, member: Member) -> None:
             active_class_ids.add(registration.class_id)
     print_table(
         [
-            "شناسه کلاس",
-            "عنوان کلاس",
-            "مربی",
-            "روز و ساعت",
-            "تاریخ ثبت‌نام",
-            "وضعیت",
-            "شماره پیگیری",
+            "Class ID",
+            "Class Title",
+            "Coach",
+            "Day & Time",
+            "Registration Date",
+            "Status",
+            "Tracking Code",
         ],
         rows,
     )
     if not active_class_ids:
-        show_warning("ثبت‌نام فعالی برای انصراف وجود ندارد.")
+        show_warning("There is no active registration to cancel.")
         pause()
         return
 
     choice = ask_choice(
-        "آیا می‌خواهید از ثبت‌نام فعالی انصراف دهید؟",
-        [("1", "انصراف از یک کلاس"), ("2", "خیر، بازگشت")],
+        "Would you like to cancel an active registration?",
+        [("1", "Cancel a class"), ("2", "No, go back")],
         allow_back=False,
     )
     if choice == "2":
         return
     while True:
-        class_id = ask_int("شناسه کلاسی که می‌خواهید از آن انصراف دهید")
+        class_id = ask_int("ID of the class you want to cancel")
         if class_id in active_class_ids:
             break
-        show_error("در این کلاس ثبت‌نام فعالی ندارید؛ شناسه را از ردیف‌های «فعال» انتخاب کنید.")
+        show_error(
+            "You do not have an active registration in this class; "
+            "choose an ID from the 'Active' rows."
+        )
     services.registrations.cancel(member.username, class_id)
     group_class = services.classes.get_class(class_id)
     show_success(
-        f"ثبت‌نام شما در کلاس «{group_class.title}» لغو شد. سابقهٔ ثبت‌نام در سیستم حفظ می‌شود."
+        f"Your registration in class '{group_class.title}' was cancelled. "
+        "The registration history is kept in the system."
     )
 
 
@@ -365,15 +376,15 @@ def _my_classes_flow(services: Services, member: Member) -> None:
 
 
 def _program_flow(services: Services, member: Member) -> None:
-    show_header("برنامه تمرینی من")
+    show_header("My Training Program")
     programs = services.programs.member_programs(member.username)
     if not programs:
-        show_warning("هنوز برنامه تمرینی برای شما ثبت نشده است.")
+        show_warning("No training program has been recorded for you yet.")
         pause()
         return
     for group_class, program in programs:
         show_header(
-            f"کلاس «{group_class.title}» - آخرین بروزرسانی: {program.updated_at or '-'}"
+            f"Class '{group_class.title}' - Last updated: {program.updated_at or '-'}"
         )
         rows = [
             (
@@ -387,7 +398,7 @@ def _program_flow(services: Services, member: Member) -> None:
             for index, exercise in enumerate(program.exercises)
         ]
         print_table(
-            ["ردیف", "نام حرکت", "تعداد ست", "تعداد تکرار", "زمان استراحت (ثانیه)", "توضیحات"],
+            ["#", "Exercise Name", "Sets", "Reps", "Rest Time (seconds)", "Description"],
             rows,
         )
     pause()

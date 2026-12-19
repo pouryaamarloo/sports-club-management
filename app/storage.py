@@ -62,7 +62,7 @@ def _write_atomic(path: Path, content: str) -> None:
                 pass
             raise
     except OSError as exc:
-        raise StorageError(f"خطا در ذخیره‌سازی فایل «{path.name}»: {exc}") from exc
+        raise StorageError(f"Failed to save file '{path.name}': {exc}") from exc
 
 
 class Database:
@@ -97,7 +97,7 @@ class Database:
                 return json.load(handle)
         except (OSError, json.JSONDecodeError) as exc:
             raise StorageError(
-                f"خواندن فایل «{filename}» ممکن نشد؛ فایل ممکن است خراب باشد. ({exc})"
+                f"Could not read file '{filename}'; the file may be corrupted. ({exc})"
             ) from exc
 
     def _write_json(self, filename: str, payload: Any) -> None:
@@ -141,7 +141,7 @@ class Database:
         today = date.today().isoformat()
         self.users = [
             Admin(
-                name="مدیر باشگاه",
+                name="Club Admin",
                 username="admin",
                 password_hash=hash_password("Admin@123"),
                 email="admin@club.ir",
@@ -149,7 +149,7 @@ class Database:
                 created_at=today,
             ),
             Coach(
-                name="علی رضایی",
+                name="Ali Rezaei",
                 username="coach1",
                 password_hash=hash_password("Coach@123"),
                 email="ali@club.ir",
@@ -157,7 +157,7 @@ class Database:
                 created_at=today,
             ),
             Coach(
-                name="سارا محمدی",
+                name="Sara Mohammadi",
                 username="coach2",
                 password_hash=hash_password("Coach@456"),
                 email="sara@club.ir",
@@ -165,7 +165,7 @@ class Database:
                 created_at=today,
             ),
             Member(
-                name="رضا کریمی",
+                name="Reza Karimi",
                 username="member1",
                 password_hash=hash_password("Member@123"),
                 email="reza@club.ir",
@@ -174,7 +174,7 @@ class Database:
                 wallet_balance=0,
             ),
             Member(
-                name="مریم حسینی",
+                name="Maryam Hosseini",
                 username="member2",
                 password_hash=hash_password("Member@456"),
                 email="maryam@club.ir",
@@ -186,38 +186,38 @@ class Database:
         self.halls = [
             Hall(
                 id=1,
-                name="سالن بدنسازی",
+                name="Gym Hall",
                 capacity=20,
-                equipment=["تردمیل", "دمبل", "دوچرخه"],
+                equipment=["Treadmill", "Dumbbell", "Bicycle"],
                 active=True,
             ),
             Hall(
                 id=2,
-                name="سالن یوگا",
+                name="Yoga Hall",
                 capacity=12,
-                equipment=["مت یوگا", "توپ یوگا", "طناب"],
+                equipment=["Yoga Mat", "Yoga Ball", "Rope"],
                 active=True,
             ),
         ]
         self.classes = [
             GroupClass(
                 id=1,
-                title="بدنسازی صبحگاهی",
-                sport="بدنسازی",
+                title="Morning Bodybuilding",
+                sport="Bodybuilding",
                 coach_username="coach1",
                 hall_id=1,
-                day="شنبه",
+                day="Saturday",
                 time="08:00",
                 capacity=10,
                 active=True,
             ),
             GroupClass(
                 id=2,
-                title="یوگا آرامش",
-                sport="یوگا",
+                title="Relaxing Yoga",
+                sport="Yoga",
                 coach_username="coach2",
                 hall_id=2,
-                day="دوشنبه",
+                day="Monday",
                 time="18:00",
                 capacity=8,
                 active=True,
@@ -282,7 +282,7 @@ class Database:
         try:
             raw = file_path.read_text(encoding="utf-8")
         except OSError as exc:
-            raise StorageError(f"خواندن فایل تراکنش‌ها ممکن نشد: {exc}") from exc
+            raise StorageError(f"Could not read the transactions file: {exc}") from exc
         transactions: list[Transaction] = []
         for line in raw.splitlines():
             line = line.strip()

@@ -14,7 +14,7 @@ def log_action(action: str) -> Callable[[F], F]:
 
     Usage::
 
-        @log_action("افزودن کاربر")
+        @log_action("Add User")
         def add_user(self, ...):
             ...
 

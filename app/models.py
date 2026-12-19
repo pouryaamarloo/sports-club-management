@@ -18,42 +18,42 @@ ROLE_COACH = "coach"
 ROLE_MEMBER = "member"
 
 ROLE_LABELS: dict[str, str] = {
-    ROLE_ADMIN: "مدیر",
-    ROLE_COACH: "مربی",
-    ROLE_MEMBER: "عضو",
+    ROLE_ADMIN: "Admin",
+    ROLE_COACH: "Coach",
+    ROLE_MEMBER: "Member",
 }
 
 WEEK_DAYS: list[str] = [
-    "شنبه",
-    "یک‌شنبه",
-    "دوشنبه",
-    "سه‌شنبه",
-    "چهارشنبه",
-    "پنجشنبه",
-    "جمعه",
+    "Saturday",
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
 ]
 
-SPORT_TYPES: list[str] = ["بدنسازی", "یوگا", "فیتنس", "کراس‌فیت"]
+SPORT_TYPES: list[str] = ["Bodybuilding", "Yoga", "Fitness", "CrossFit"]
 
 # Subscription plans: key -> metadata. Prices are in Toman.
 SUBSCRIPTION_PLANS: dict[str, dict[str, Any]] = {
-    "1": {"key": "1", "title": "یک‌ماهه", "days": 30, "price": 500_000},
-    "3": {"key": "3", "title": "سه‌ماهه", "days": 90, "price": 1_350_000},
-    "6": {"key": "6", "title": "شش‌ماهه", "days": 180, "price": 2_400_000},
+    "1": {"key": "1", "title": "1-Month", "days": 30, "price": 500_000},
+    "3": {"key": "3", "title": "3-Month", "days": 90, "price": 1_350_000},
+    "6": {"key": "6", "title": "6-Month", "days": 180, "price": 2_400_000},
 }
 
 SUB_PAYMENT_WALLET = "wallet"
 SUB_PAYMENT_ADMIN = "admin"
 SUB_PAYMENT_LABELS: dict[str, str] = {
-    SUB_PAYMENT_WALLET: "کیف پول",
-    SUB_PAYMENT_ADMIN: "ثبت توسط مدیر",
+    SUB_PAYMENT_WALLET: "Wallet",
+    SUB_PAYMENT_ADMIN: "Registered by Admin",
 }
 
 TX_CHARGE = "charge"
 TX_PAYMENT = "payment"
 TX_KIND_LABELS: dict[str, str] = {
-    TX_CHARGE: "شارژ کیف پول",
-    TX_PAYMENT: "پرداخت اشتراک",
+    TX_CHARGE: "Wallet Charge",
+    TX_PAYMENT: "Subscription Payment",
 }
 
 
@@ -88,7 +88,7 @@ class User:
 
     @property
     def status_label(self) -> str:
-        return "فعال" if self.active else "غیرفعال"
+        return "Active" if self.active else "Inactive"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -164,11 +164,11 @@ class Hall:
 
     @property
     def status_label(self) -> str:
-        return "فعال" if self.active else "غیرفعال"
+        return "Active" if self.active else "Inactive"
 
     @property
     def equipment_label(self) -> str:
-        return "، ".join(self.equipment) if self.equipment else "-"
+        return ", ".join(self.equipment) if self.equipment else "-"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -209,11 +209,11 @@ class GroupClass:
 
     @property
     def status_label(self) -> str:
-        return "فعال" if self.active else "غیرفعال"
+        return "Active" if self.active else "Inactive"
 
     @property
     def schedule_label(self) -> str:
-        return f"{self.day} - ساعت {self.time}"
+        return f"{self.day} at {self.time}"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -259,7 +259,7 @@ class Registration:
 
     @property
     def status_label(self) -> str:
-        return "فعال" if self.active else "لغو شده"
+        return "Active" if self.active else "Cancelled"
 
     def to_dict(self) -> dict[str, Any]:
         return {

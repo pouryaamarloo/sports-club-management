@@ -33,7 +33,7 @@ class UserService:
     def get_user(self, username: str) -> User:
         user = self.db.find_user(username.strip())
         if user is None:
-            raise NotFoundError(f"کاربری با نام کاربری «{username}» یافت نشد.")
+            raise NotFoundError(f"User with username '{username}' not found.")
         return user
 
     def list_users(self) -> list[User]:
@@ -43,17 +43,17 @@ class UserService:
 
     def _ensure_unique_username(self, username: str) -> None:
         if self.db.find_user(username) is not None:
-            raise DuplicateError(f"نام کاربری «{username}» قبلاً ثبت شده است.")
+            raise DuplicateError(f"Username '{username}' is already taken.")
 
     def _ensure_manageable(self, user: User) -> None:
         if user.role == ROLE_ADMIN:
-            raise ValidationError("حساب مدیر از این بخش قابل تغییر نیست.")
+            raise ValidationError("The admin account cannot be changed from this section.")
 
     # ------------------------------------------------------------------
     # Mutations
     # ------------------------------------------------------------------
 
-    @log_action("افزودن کاربر")
+    @log_action("Add User")
     def add_user(
         self,
         role: str,
@@ -64,7 +64,7 @@ class UserService:
         active: bool = True,
     ) -> User:
         if role not in (ROLE_COACH, ROLE_MEMBER):
-            raise ValidationError("نوع کاربر باید «مربی» یا «عضو» باشد.")
+            raise ValidationError("User role must be 'Coach' or 'Member'.")
         name = validators.validate_name(name)
         username = validators.validate_username(username)
         password = validators.validate_password(password)
@@ -96,7 +96,7 @@ class UserService:
         self.db.save_users()
         return user
 
-    @log_action("ویرایش کاربر")
+    @log_action("Edit User")
     def edit_user(
         self,
         username: str,
@@ -131,7 +131,7 @@ class UserService:
         self.db.save_users()
         return user
 
-    @log_action("تغییر وضعیت کاربر")
+    @log_action("Toggle User Status")
     def set_active(self, username: str, active: bool) -> User:
         user = self.get_user(username)
         self._ensure_manageable(user)
@@ -151,10 +151,10 @@ class UserService:
         wallet balance.
         """
         lines: list[str] = [
-            "گزارش فهرست کاربران باشگاه (اعضا، مربیان و مدیر)",
-            f"تاریخ تولید: {date.today().isoformat()}",
+            "Club Users Report (Members, Coaches, and Admin)",
+            f"Generated on: {date.today().isoformat()}",
             "",
-            "نقش | نام | نام کاربری | ایمیل | وضعیت حساب | موجودی کیف پول",
+            "Role | Name | Username | Email | Account Status | Wallet Balance",
             "-" * 80,
         ]
         for coach in iter_all_coaches(self.db.users):
@@ -165,7 +165,7 @@ class UserService:
         for member in iter_all_members(self.db.users):
             lines.append(
                 f"{member.role_label} | {member.name} | {member.username} | "
-                f"{member.email} | {member.status_label} | {member.wallet_balance:,} تومان"
+                f"{member.email} | {member.status_label} | {member.wallet_balance:,} Toman"
             )
         for user in self.db.users:
             if user.role == ROLE_ADMIN:
@@ -178,5 +178,5 @@ class UserService:
         try:
             path.write_text(content, encoding="utf-8")
         except OSError as exc:
-            raise ValidationError(f"نوشتن فایل گزارش ممکن نشد: {exc}") from exc
+            raise ValidationError(f"Could not write the report file: {exc}") from exc
         return path, content

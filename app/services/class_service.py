@@ -22,7 +22,7 @@ class ClassService:
     def get_class(self, class_id: int) -> GroupClass:
         group_class = self.db.find_class(int(class_id))
         if group_class is None:
-            raise NotFoundError(f"کلاسی با شناسه {class_id} یافت نشد.")
+            raise NotFoundError(f"Class with ID {class_id} not found.")
         return group_class
 
     def active_registrations_count(self, class_id: int) -> int:
@@ -44,28 +44,28 @@ class ClassService:
         coach_username = coach_username.strip()
         coach = self.db.find_user(coach_username)
         if coach is None or coach.role != ROLE_COACH:
-            raise NotFoundError(f"مربی‌ای با نام کاربری «{coach_username}» یافت نشد.")
+            raise NotFoundError(f"Coach with username '{coach_username}' not found.")
         if not coach.active:
-            raise ValidationError("مربی انتخاب‌شده فعال نیست و نمی‌تواند کلاس بگیرد.")
+            raise ValidationError("The selected coach is inactive and cannot take classes.")
         return coach_username
 
     def _validate_hall(self, hall_id: int) -> int:
         try:
             hall_id_int = int(hall_id)
         except (TypeError, ValueError) as exc:
-            raise ValidationError("شناسه سالن باید عدد باشد.") from exc
+            raise ValidationError("Hall ID must be a number.") from exc
         hall = self.db.find_hall(hall_id_int)
         if hall is None:
-            raise NotFoundError(f"سالنی با شناسه {hall_id} یافت نشد.")
+            raise NotFoundError(f"Hall with ID {hall_id} not found.")
         if not hall.active:
-            raise ValidationError("سالن انتخاب‌شده غیرفعال است و قابل انتخاب نیست.")
+            raise ValidationError("The selected hall is inactive and cannot be selected.")
         return hall.id
 
     # ------------------------------------------------------------------
     # Mutations
     # ------------------------------------------------------------------
 
-    @log_action("ایجاد کلاس")
+    @log_action("Create Class")
     def create_class(
         self,
         title: str,
@@ -76,13 +76,13 @@ class ClassService:
         time: str,
         capacity: str | int,
     ) -> GroupClass:
-        title = validators.validate_title(title, "عنوان کلاس")
-        sport = validators.validate_title(sport, "نوع ورزش")
+        title = validators.validate_title(title, "Class title")
+        sport = validators.validate_title(sport, "Sport type")
         coach_username = self._validate_coach(coach_username)
         hall_id_int = self._validate_hall(hall_id)
         day = validators.validate_day(day)
         time = validators.validate_time(time)
-        capacity_int = validators.validate_positive_int(capacity, "ظرفیت کلاس")
+        capacity_int = validators.validate_positive_int(capacity, "Class capacity")
 
         group_class = GroupClass(
             id=self.db.next_id(self.db.classes),
@@ -99,7 +99,7 @@ class ClassService:
         self.db.save_classes()
         return group_class
 
-    @log_action("ویرایش کلاس")
+    @log_action("Edit Class")
     def edit_class(
         self,
         class_id: int,
@@ -116,10 +116,10 @@ class ClassService:
 
         # Validate all new values first; apply only if every one is valid.
         new_title = (
-            validators.validate_title(title, "عنوان کلاس") if title is not None else None
+            validators.validate_title(title, "Class title") if title is not None else None
         )
         new_sport = (
-            validators.validate_title(sport, "نوع ورزش") if sport is not None else None
+            validators.validate_title(sport, "Sport type") if sport is not None else None
         )
         new_coach = (
             self._validate_coach(coach_username) if coach_username is not None else None
@@ -129,11 +129,12 @@ class ClassService:
         new_time = validators.validate_time(time) if time is not None else None
         new_capacity: int | None = None
         if capacity is not None:
-            new_capacity = validators.validate_positive_int(capacity, "ظرفیت کلاس")
+            new_capacity = validators.validate_positive_int(capacity, "Class capacity")
             active_count = self.active_registrations_count(group_class.id)
             if new_capacity < active_count:
                 raise ValidationError(
-                    f"ظرفیت جدید ({new_capacity}) کمتر از تعداد ثبت‌نام‌های فعال ({active_count}) است."
+                    f"New capacity ({new_capacity}) is less than the number of active "
+                    f"registrations ({active_count})."
                 )
 
         if new_title is not None:
@@ -154,7 +155,7 @@ class ClassService:
         self.db.save_classes()
         return group_class
 
-    @log_action("تغییر وضعیت کلاس")
+    @log_action("Toggle Class Status")
     def set_active(self, class_id: int, active: bool) -> GroupClass:
         group_class = self.get_class(class_id)
         group_class.active = bool(active)
