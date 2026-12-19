@@ -33,10 +33,7 @@ class HallService:
         items = [str(item).strip() for item in equipment if str(item).strip()]
         if not items:
             raise ValidationError("Please enter at least one equipment item for the hall.")
-        for item in items:
-            if not validators.TITLE_PATTERN.fullmatch(item):
-                raise ValidationError(f"Equipment name '{item}' is invalid.")
-        return items
+        return [validators.validate_equipment_item(item) for item in items]
 
     @log_action("Add Hall")
     def add_hall(

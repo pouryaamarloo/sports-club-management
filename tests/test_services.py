@@ -188,6 +188,12 @@ class HallAndClassServiceTests(ServiceTestCase):
             self.services.halls.add_hall("Test Hall", 0, "Dumbbell")
         with self.assertRaises(ValidationError):
             self.services.halls.add_hall("Test Hall", 5, "")
+        for invalid_equipment in ("123", "---", ["456"], "Dumbbell,,!!!"):
+            with self.subTest(equipment=invalid_equipment):
+                with self.assertRaises(ValidationError):
+                    self.services.halls.add_hall("Test Hall", 5, invalid_equipment)
+        with self.assertRaises(ValidationError):
+            self.services.halls.edit_hall(1, equipment=["1234"])
         with self.assertRaises(NotFoundError):
             self.services.halls.edit_hall(999, name="Missing Hall")
 

@@ -21,8 +21,9 @@ PASSWORD_PATTERN = re.compile(r"^(?=.*[A-Za-z])(?=.*\d)(?=.*[@&])\S{3,64}$")
 EMAIL_PATTERN = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$")
 
 # Names and titles: English/Persian letters, digits (for titles), spaces, ZWNJ and dash.
+# Titles must contain at least one letter (pure numbers or symbols are rejected).
 NAME_PATTERN = re.compile(r"^[A-Za-z\u0600-\u06FF\u200c\s]{2,50}$")
-TITLE_PATTERN = re.compile(r"^[\w\u0600-\u06FF\u200c\s\-]{2,60}$")
+TITLE_PATTERN = re.compile(r"^(?=.*[^\W\d_])[\w\u200c\s\-]{2,60}$")
 
 INT_PATTERN = re.compile(r"^\d+$")
 TIME_PATTERN = re.compile(r"^([01]?[0-9]|2[0-3]):[0-5][0-9]$")
@@ -82,8 +83,8 @@ def validate_title(value: str, field_label: str = "Title") -> str:
     value = value.strip()
     if not TITLE_PATTERN.fullmatch(value):
         raise ValidationError(
-            f"{field_label} must be between 2 and 60 characters "
-            "(letters, digits, spaces, and dashes are allowed)."
+            f"{field_label} must be between 2 and 60 characters, contain only "
+            "letters, digits, spaces, and dashes, and include at least one letter."
         )
     return value
 
@@ -123,21 +124,24 @@ def validate_time(value: str) -> str:
     return f"{int(hour):02d}:{int(minute):02d}"
 
 
+def validate_equipment_item(item: str) -> str:
+    """Validate a single equipment name."""
+    item = item.strip()
+    if not TITLE_PATTERN.fullmatch(item):
+        raise ValidationError(
+            f"Equipment name '{item}' is invalid; it must be 2 to 60 characters, "
+            "contain only letters, digits, spaces, or dashes, and include at least one letter."
+        )
+    return item
+
+
 def validate_equipment(value: str) -> list[str]:
     """Parse a comma-separated equipment string into a clean list."""
     parts = re.split(r"[,،\n]", value)
     items = [part.strip() for part in parts if part.strip()]
     if not items:
         raise ValidationError("Please enter at least one equipment item (separated by commas).")
-    cleaned: list[str] = []
-    for item in items:
-        if not TITLE_PATTERN.fullmatch(item):
-            raise ValidationError(
-                f"Equipment name '{item}' is invalid; only letters, digits, spaces, "
-                "and dashes are allowed."
-            )
-        cleaned.append(item)
-    return cleaned
+    return [validate_equipment_item(item) for item in items]
 
 
 def validate_non_empty_text(value: str, field_label: str = "Description") -> str:

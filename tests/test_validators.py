@@ -87,7 +87,7 @@ class ValidatorTests(unittest.TestCase):
         )
 
     def test_title_rejects_too_short_or_invalid_symbols(self) -> None:
-        for value in ("a", "x" * 61, "کلاس|ویژه", ""):
+        for value in ("a", "x" * 61, "کلاس|ویژه", "1234", "----", "___", ""):
             with self.subTest(value=value):
                 with self.assertRaises(ValidationError):
                     validators.validate_title(value)
@@ -136,9 +136,24 @@ class ValidatorTests(unittest.TestCase):
             ["تردمیل", "دمبل", "دوچرخه"],
         )
         self.assertEqual(validators.validate_equipment("متد"), ["متد"])
+        self.assertEqual(
+            validators.validate_equipment("Dumbbell 5kg, Yoga Mat"),
+            ["Dumbbell 5kg", "Yoga Mat"],
+        )
 
     def test_equipment_requires_at_least_one_valid_item(self) -> None:
-        for value in ("", "  ", "، ,", "تردمیل|دمبل", "a"):
+        for value in (
+            "",
+            "  ",
+            "، ,",
+            "تردمیل|دمبل",
+            "a",
+            "1234",
+            "123, 456",
+            "----",
+            "___",
+            "۱۲۳",
+        ):
             with self.subTest(value=value):
                 with self.assertRaises(ValidationError):
                     validators.validate_equipment(value)
